@@ -4,7 +4,8 @@ const PI = Math.PI; const q = new URLSearchParams(location.search); const WHO = 
 const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 function paint(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; fn(x, w, h); const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t; }
 const R = (x, c, a, b, w = 1, h = 1) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
-const mott = (x, W, H, cols, seed, y0 = 0, y1 = H) => { for (let j = y0; j < y1; j++) for (let i = 0; i < W; i++) R(x, cols[Math.floor(rnd(i * 3.7 + j * 9.1 + seed) * cols.length)], i, j); };
+const mott = (x, W, H, cols, seed, y0 = 0, y1 = H) => { for (let j = y0; j < y1; j++) for (let i = 0; i < W; i++) { const r = rnd(i * 3.7 + j * 9.1 + seed); R(x, r < 0.86 ? cols[0] : cols[1 + Math.floor((r - 0.86) / 0.14 * (cols.length - 1)) % (cols.length - 1 || 1)] ?? cols[0], i, j); } };
+const grad = (x, W, H, a, b, y0 = 0, y1 = H) => { const ca = new THREE.Color(a), cb = new THREE.Color(b); for (let j = y0; j < y1; j++) { const c = ca.clone().lerp(cb, (j - y0) / Math.max(1, y1 - y0 - 1)); R(x, '#' + c.getHexString(), 0, j, W, 1); } };
 const FACES = ['left', 'right', 'top', 'bottom', 'front', 'back']; // +x,-x,+y,-y,+z,-z
 const RES = 4;
 function part(w, h, d, fn, { top = false, res = RES, emissive = 0 } = {}) {
@@ -16,6 +17,7 @@ const solid = (w, h, d, col, o = {}) => { const m = new THREE.Mesh(new THREE.Box
 const glowBox = (w, h, d, col) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col, toneMapped: false }));
 const at = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
 // 人型の骨組み(正面は+z)
+const outline = (g, col = 0x0c0c14, k = 1.06) => { g.traverse(o => { if (o.isMesh && o.geometry?.type === 'BoxGeometry' && !o.userData.ol) { const m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: col, side: THREE.BackSide })); m.scale.setScalar(k); m.userData.ol = true; o.add(m); } }); };
 function human(sp) {
   const g = new THREE.Group(), legH = sp.legH, bH = sp.bodyH; const hips = at(new THREE.Group(), 0, legH, 0); g.add(hips);
   const legs = [-1, 1].map(s => { const lg = at(new THREE.Group(), s * sp.legW / 2, 0, 0); hips.add(lg); lg.add(part(sp.legW, legH, sp.legD, sp.leg, { top: true })); return lg; });
@@ -26,27 +28,24 @@ function human(sp) {
 }
 // ---------- 伏黒恵 ----------
 function megumi() {
-  const SK = '#f3cfae', SK2 = '#dfae8e', HAIR = ['#14141c', '#1a1a24', '#101018', '#20202c'];
+  const SK = ['#f6d8bc', '#e8c0a0'], HAIR = '#101018', NAVY = ['#1c2442', '#242c4e'];
   const c = human({ legH: 12, bodyH: 12, legW: 4, legD: 4, bodyW: 8, bodyD: 4, armW: 4, armH: 12, headS: 8,
-    head(f, x, W, H) { R(x, SK, 0, 0, W, H);
-      if (f === 'top' || f === 'back') mott(x, W, H, HAIR, 3);
-      else if (f === 'left' || f === 'right') { mott(x, W, H * 0.55, HAIR, 5); R(x, HAIR[0], 0, 0, 5, H * 0.7); R(x, SK2, W * 0.45, H * 0.55, 3, 5); }
-      else { // 前: 前髪のギザギザ、鋭い目、眉、鼻、口
-        const hh = [11, 9, 12, 7, 10, 13, 8, 11, 6, 12, 14, 9, 7, 12, 10, 8, 8, 10, 12, 7, 9, 14, 12, 6, 10, 8, 12, 9, 7, 11, 10, 13]; for (let i = 0; i < W; i++) { mott(x, 1, hh[i], HAIR, i * 1.7); for (let j = 0; j < hh[i]; j++) R(x, HAIR[(i + j) % 4], i, j); }
-        R(x, HAIR[0], 0, 0, 2, 17); R(x, HAIR[0], 30, 0, 2, 17);
-        R(x, '#14141c', 6, 14, 8, 2); R(x, '#14141c', 18, 14, 8, 2); R(x, '#14141c', 12, 13, 3, 1); R(x, '#14141c', 17, 13, 3, 1);
-        for (const ex of [7, 18]) { R(x, '#ffffff', ex, 16, 7, 4); R(x, '#2a4a58', ex + (ex < 12 ? 2 : 1), 16, 4, 4); R(x, '#0a1418', ex + (ex < 12 ? 3 : 2), 17, 2, 3); R(x, '#ffffff', ex + (ex < 12 ? 3 : 2), 16, 1, 1); R(x, '#14141c', ex, 15, 7, 1); R(x, SK2, ex, 20, 7, 1); }
-        R(x, SK2, 15, 19, 2, 4); R(x, '#c98a70', 15, 23, 3, 1); R(x, '#b86a58', 12, 26, 8, 1); R(x, SK2, 13, 27, 6, 1); R(x, SK2, 4, 22, 2, 3); R(x, SK2, 26, 22, 2, 3); }
+    head(f, x, W, H) { grad(x, W, H, SK[0], SK[1]);
+      if (f === 'top' || f === 'back') R(x, HAIR, 0, 0, W, H);
+      else if (f === 'left' || f === 'right') { R(x, HAIR, 0, 0, W, H * 0.62); R(x, HAIR, 0, 0, 8, H * 0.8); R(x, SK[1], W * 0.45, H * 0.6, 3, 5); }
+      else { R(x, HAIR, 0, 0, W, 10); const fr = [14, 11, 15, 9, 13, 16, 10, 14, 8, 15, 17, 11, 9, 14, 12, 10, 10, 12, 14, 9, 11, 17, 14, 8, 12, 10, 15, 11, 9, 13, 12, 15]; for (let i = 0; i < W; i++) R(x, HAIR, i, 0, 1, fr[i]); R(x, HAIR, 0, 0, 3, 20); R(x, HAIR, W - 3, 0, 3, 20);
+        R(x, '#101018', 5, 17, 8, 2); R(x, '#101018', 19, 17, 8, 2); // 眉
+        for (const ex of [6, 19]) { R(x, '#101018', ex, 19, 8, 1); R(x, '#ffffff', ex, 20, 7, 3); R(x, '#2a5060', ex + (ex < 12 ? 3 : 1), 20, 3, 3); R(x, '#06101a', ex + (ex < 12 ? 4 : 2), 21, 1, 2); R(x, '#d8a888', ex, 23, 7, 1); }
+        R(x, '#d8a888', 15, 24, 2, 3); R(x, '#c08868', 15, 27, 3, 1); R(x, '#9a5a4a', 12, 30, 8, 1); R(x, '#9a5a4a', 11, 31, 1, 1); R(x, '#9a5a4a', 20, 31, 1, 1); R(x, '#d8a888', 4, 26, 2, 3); R(x, '#d8a888', 26, 26, 2, 3); }
     },
-    body(f, x, W, H) { mott(x, W, H, ['#16161e', '#1c1c26', '#14141a'], 11);
-      if (f === 'front') { R(x, '#26262f', 0, 0, W, 5); R(x, '#3a3a46', 0, 5, W, 1); R(x, '#e8e6ee', 13, 0, 6, 4); R(x, '#16161e', 15, 0, 2, 3); for (let k = 0; k < 6; k++) R(x, '#d8b848', 15, 8 + k * 7, 2, 2); R(x, '#0e0e14', 16, 6, 1, 42); R(x, '#26262f', 0, 8, 1, 40); R(x, '#26262f', W - 1, 8, 1, 40); }
-      else if (f === 'back') { R(x, '#26262f', 0, 0, W, 5); R(x, '#0e0e14', 15, 5, 2, 43); } else { R(x, '#26262f', 0, 0, W, 5); } },
-    arm(f, x, W, H) { mott(x, W, H, ['#16161e', '#1c1c26', '#14141a'], 12); R(x, '#d8b848', 0, 32, W, 2); R(x, SK, 0, 40, W, 8); R(x, SK2, 0, 40, W, 1); R(x, '#26262f', 0, 0, W, 4); },
-    leg(f, x, W, H) { mott(x, W, H, ['#16161e', '#1a1a22', '#12121a'], 13); R(x, '#0c0c12', W / 2 - 1, 8, 1, 30); R(x, '#26262f', 0, 0, W, 2); R(x, '#0a0a10', 0, 42, W, 6); R(x, '#3a3a46', 0, 42, W, 1); } });
-  // ツンツンの髪(上と後ろに突き出る)
-  const hairM = new THREE.MeshLambertMaterial({ color: 0x14141c, emissive: 0x050508 });
-  [[-2.8, 1, -1, -0.5, 0.3], [-1.2, 1.3, -2, -0.2, 0.2], [0.6, 1.5, -2.4, 0.1, 0], [2.4, 1.2, -1.6, 0.4, -0.2], [3.2, 0.8, 0.4, 0.7, -0.3], [-3.2, 0.8, 0.8, -0.7, 0.3], [0, 1.6, 0.6, 0, 0], [1.8, 1.4, 1.4, 0.3, -0.5], [-1.8, 1.3, 1.6, -0.3, 0.5], [0, 0.9, -3.4, 0, 0.6]].forEach(([x, y, z, rz, rx]) => { const s = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.2, 4), hairM); at(s, x, 4 + y + 0.6, z, rx, 0.7, rz); c.head.add(s); });
-  return c.g;
+    body(f, x, W, H) { grad(x, W, H, NAVY[1], NAVY[0]);
+      if (f === 'front') { R(x, '#0e1226', 0, 0, W, 6); R(x, '#2e3862', 0, 6, W, 1); R(x, '#f0f0f6', 13, 0, 6, 3); R(x, '#d8b848', 15, 10, 2, 2); R(x, '#d8b848', 15, 20, 2, 2); R(x, '#d8b848', 15, 30, 2, 2); R(x, '#d8b848', 15, 40, 2, 2); R(x, '#0a0e1e', 16, 6, 1, 42); }
+      else R(x, '#0e1226', 0, 0, W, 6); },
+    arm(f, x, W, H) { grad(x, W, H, NAVY[1], NAVY[0]); R(x, '#f0f0f6', 0, 34, W, 8); R(x, '#c8c8d4', 0, 41, W, 1); R(x, SK[0], 0, 42, W, 6); R(x, '#0e1226', 0, 0, W, 3); },
+    leg(f, x, W, H) { grad(x, W, H, NAVY[1], NAVY[0]); R(x, '#0a0e1e', W / 2 - 1, 6, 1, 30); R(x, '#f0f0f6', 0, 40, W, 8); R(x, '#c8c8d4', 0, 40, W, 1); R(x, '#a8a8b8', 0, 47, W, 1); } });
+  const hairM = new THREE.MeshLambertMaterial({ color: 0x101018 });
+  [[-3.4, 0.2, -0.4, 0.9], [-2.6, 1.4, -1.2, 0.55], [-1.2, 2.0, -2, 0.25], [0.2, 2.3, -2.4, -0.05], [1.6, 2.1, -1.6, -0.35], [2.8, 1.4, -0.6, -0.6], [3.5, 0.4, 0.8, -0.95], [-3.4, 0.6, 1.4, 0.9], [-1.8, 1.8, 1.6, 0.4], [0.4, 2.2, 1.9, 0], [2.0, 1.8, 1.4, -0.4], [0, 1.4, -3.6, 0], [-2.2, 0.6, -3.2, 0.5], [2.4, 0.6, -3.2, -0.5], [-3.6, -0.6, -1.2, 1.1], [3.6, -0.6, -1.0, -1.1]].forEach(([x, y, z, rz], i) => { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.8 + (i % 3) * 0.7, 4), hairM); at(sp, x, 4 + y + 1.2, z, (z > 0 ? 0.35 : -0.35), 0.7, rz); c.head.add(sp); });
+  outline(c.g, 0x0a0a12, 1.05); return c.g;
 }
 // ---------- 伏黒甚爾 ----------
 function toji() {
@@ -56,8 +55,8 @@ function toji() {
       if (f === 'top' || f === 'back') mott(x, W, H, HAIR, 23);
       else if (f === 'left' || f === 'right') { mott(x, W, H * 0.5, HAIR, 25); R(x, SK2, W * 0.45, H * 0.55, 3, 5); }
       else { const hh = [8, 12, 7, 13, 9, 6, 12, 10, 14, 7, 11, 13, 6, 10, 12, 9, 9, 12, 7, 14, 10, 6, 12, 13, 8, 11, 7, 12, 9, 13, 10, 8]; for (let i = 0; i < W; i++) for (let j = 0; j < hh[i]; j++) R(x, HAIR[(i + j) % 4], i, j);
-        R(x, HAIR[0], 0, 0, 2, 14); R(x, HAIR[0], 30, 0, 2, 14); R(x, '#14141c', 5, 13, 9, 2); R(x, '#14141c', 18, 13, 9, 2); R(x, '#14141c', 13, 12, 2, 2); R(x, '#14141c', 17, 12, 2, 2);
-        for (const ex of [6, 18]) { R(x, '#ffffff', ex, 16, 8, 3); R(x, '#3a5a3a', ex + (ex < 12 ? 2 : 3), 16, 4, 3); R(x, '#0a0e0a', ex + (ex < 12 ? 3 : 4), 16, 2, 3); R(x, '#14141c', ex, 15, 8, 1); R(x, SK2, ex, 19, 8, 1); }
+        R(x, HAIR[0], 0, 0, 2, 14); R(x, HAIR[0], 30, 0, 2, 14); R(x, '#14141c', 4, 14, 10, 2); R(x, '#14141c', 18, 14, 10, 2); R(x, '#14141c', 13, 13, 2, 2); R(x, '#14141c', 17, 13, 2, 2);
+        for (const ex of [6, 18]) { R(x, SK2, ex, 16, 8, 1); R(x, '#14141c', ex, 17, 8, 1); R(x, '#ffffff', ex, 18, 8, 2); R(x, '#2a3a2a', ex + (ex < 12 ? 2 : 3), 18, 4, 2); R(x, '#0a0e0a', ex + (ex < 12 ? 3 : 4), 18, 2, 2); R(x, SK2, ex, 20, 8, 1); R(x, '#b88a70', ex + 1, 21, 6, 1); }
         R(x, SK2, 15, 19, 2, 5); R(x, '#b87a60', 14, 24, 4, 1); R(x, '#8a4a40', 11, 27, 10, 1); R(x, SK2, 12, 28, 8, 1);
         R(x, '#c06a6a', 22, 25, 1, 4); R(x, '#c06a6a', 23, 24, 1, 3); R(x, '#e09090', 22, 26, 1, 1); R(x, SK2, 6, 22, 2, 3); R(x, SK2, 24, 22, 2, 3); } },
     body(f, x, W, H) { mott(x, W, H, ['#1a1a20', '#202028', '#16161c'], 31);
@@ -70,11 +69,11 @@ function toji() {
   const sash = solid(10.6, 2.4, 5.6, 0x0e0e14); at(sash, 0, 0.4, 0); c.hips.add(sash); [-1, 1].forEach(s => { const t = solid(1.2, 6, 0.5, 0x0e0e14); at(t, s * 1.4, -2.4, -2.9, 0.12, 0, s * 0.12); c.hips.add(t); });
   // 刀(白い刃・腰の鞘)
   const sw = new THREE.Group(); const sheath = solid(0.9, 0.9, 15, 0x14141a); const tsuba = solid(1.8, 1.8, 0.4, 0xd8b848); const hilt = solid(0.8, 0.8, 3.4, 0x2a1a1a); at(sheath, 0, 0, 8.5); at(tsuba, 0, 0, 0.6); at(hilt, 0, 0, -1.4); sw.add(sheath, tsuba, hilt); at(sw, 6.8, 0.2, 0.4, 1.75, 0, -0.05); c.hips.add(sw);
-  return c.g;
+  outline(c.g, 0x0a0a12, 1.05); return c.g;
 }
 // ---------- 摩虎羅(八握剣異戒神将) ----------
 function mahoraga() {
-  const L = ['#b8b0d6', '#b0a8d0', '#c0b8dc', '#a8a0c8'], LN = '#241c34';
+  const L = ['#9c94cc', '#8c84c0', '#aaa2d6', '#7e76b4'], LN = '#1c1428';
   const crack = (x, W, H, seed, n = 14) => { for (let k = 0; k < n; k++) { let px = Math.floor(rnd(seed + k) * W), py = Math.floor(rnd(seed + k * 3) * H); const len = 3 + Math.floor(rnd(seed + k * 7) * 8); for (let s = 0; s < len; s++) { R(x, LN, px, py); px += Math.floor(rnd(seed + k + s * 1.3) * 3) - 1; py += 1; if (px < 0 || px >= W || py >= H) break; } } };
   const c = human({ legH: 13, bodyH: 14, legW: 5, legD: 5, bodyW: 11, bodyD: 5.5, armW: 5, armH: 14, headS: 9,
     head(f, x, W, H) { mott(x, W, H, L, 41); crack(x, W, H, 5, 6);
@@ -89,14 +88,14 @@ function mahoraga() {
   const gold = new THREE.MeshBasicMaterial({ color: 0xd8b030, side: THREE.BackSide, toneMapped: false });
   const outline = (w, h, d, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w * 1.07, h * 1.04, d * 1.1), gold); m.position.y = y; return m; };
   c.torso.add(outline(11, 14, 5.5, 7)); c.neck.add(outline(9, 9, 9, 4.5)); c.arms.forEach(a => a.add(outline(5, 14, 5, -7))); c.legs.forEach(l => l.add(outline(5, 13, 5, -6.5)));
-  // 頭の上の白い髪と、金の法輪(8本の取っ手)
+  // 頭の上の白い髪と、頭上に浮かぶ金の法輪(六角の金板が輪になる)
   const hair = solid(9.4, 2.4, 9.4, 0xf4f4f8, { emissive: 0x303038 }); at(hair, 0, 9.1, 0); c.neck.add(hair);
-  const halo = new THREE.Group(); const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.5, 6, 40), new THREE.MeshBasicMaterial({ color: 0xe8c040, toneMapped: false })); halo.add(ring); const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.9, 6), new THREE.MeshBasicMaterial({ color: 0xe8c040, toneMapped: false })); hub.rotation.x = PI / 2; halo.add(hub);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; const h = glowBox(3.2, 1.7, 0.7, 0xe8c040); at(h, Math.cos(a) * 6, Math.sin(a) * 6, 0, 0, 0, a); halo.add(h); const sp = glowBox(5.2, 0.5, 0.5, 0xc8a030); at(sp, Math.cos(a) * 2.9, Math.sin(a) * 2.9, 0, 0, 0, a); halo.add(sp); } at(halo, 0, 14.5, -5.5); c.neck.add(halo);
-  // 横に広がる平たい腕(剣状の板)と、背面の細い腕
-  const bl = new THREE.MeshLambertMaterial({ color: 0xa8b0d8, emissive: 0x181c30 }), gr = new THREE.MeshLambertMaterial({ color: 0xb8b0c8 });
-  [-1, 1].forEach(s => { for (let k = 0; k < 2; k++) { const w = solid(15 - k * 2, 1.6, 5 - k, k ? 0x7a82b0 : 0xb0b8dc, { emissive: 0x141830 }); at(w, s * (13 + k * 0.5), 12.2 + k * 2.6, -0.4 - k * 0.8, 0, 0, s * (0.12 + k * 0.1)); c.torso.add(w); for (let t = 0; t < 7; t++) { const st = solid(0.18, 0.16, 5, 0x101018); at(st, s * (7 + t * 2 - k), 12.2 + k * 2.6 + 0.9, -0.4 - k * 0.8); c.torso.add(st); } } });
-  for (let i = 0; i < 6; i++) { const a = -1.2 + i * 0.48; const th = solid(1.3, 15, 1.3, 0x9a9ac0, { top: true }); at(th, Math.sin(a) * 4.5, 11 + Math.cos(a) * 1.2, -3.8, 0.25, 0, -a * 0.9); c.torso.add(th); }
+  const halo = new THREE.Group(); const gm = new THREE.MeshLambertMaterial({ color: 0xe8c040, emissive: 0x5a4410 }), go = new THREE.MeshBasicMaterial({ color: 0xc88a20, side: THREE.BackSide });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; const hx = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.9, 6), gm); at(hx, Math.cos(a) * 5.2, 0, Math.sin(a) * 5.2, 0, a, 0); const ho = new THREE.Mesh(hx.geometry, go); ho.scale.setScalar(1.12); hx.add(ho); halo.add(hx); }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.7, 8), gm); halo.add(hub); const hr = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.7, 8), go); hr.scale.setScalar(1.1); halo.add(hr); at(halo, 0, 14.5, 0); c.neck.add(halo);
+  // 肩から横へ長く伸びる細い腕(黒い点線つき)と、背中の細い腕
+  [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) { const w = solid(17 - k * 1.5, 0.7, 2.6 - k * 0.5, k === 1 ? 0xaaa2d8 : 0x9a92c8, { emissive: 0x141228 }); at(w, s * (13.5 - k * 0.5), 12.4 + k * 1.3, -0.6 - k * 1.2, 0, s * -0.12 * k, s * (0.05 + k * 0.05)); c.torso.add(w); for (let t = 0; t < 9; t++) { const st = solid(0.4, 0.1, 1.0, 0x101018); at(st, s * (6 + t * 1.8 - k), 12.4 + k * 1.3 + 0.4, -0.6 - k * 1.2); c.torso.add(st); } } });
+  for (let i = 0; i < 6; i++) { const a = -1.2 + i * 0.48; const th = solid(0.9, 15, 0.9, 0x8e86c0, { top: true }); at(th, Math.sin(a) * 4.5, 11 + Math.cos(a) * 1.2, -3.8, 0.25, 0, -a * 0.9); c.torso.add(th); }
   return c.g;
 }
 // ---------- 万象(ピンクの象・赤い布と金の模様) ----------
@@ -151,17 +150,18 @@ function datto() {
   const tail = solid(1.6, 1.6, 1.6, 0xffffff); at(tail, 0, 5.4, -4.6); g.add(tail);
   return g;
 }
-const BUILD = { megumi, toji, mahoraga, banshou, tamainu, gama, datto };
+const BUILD0 = { megumi, toji, mahoraga, banshou, tamainu, gama, datto };
+const BUILD = Object.fromEntries(Object.entries(BUILD0).map(([k, f]) => [k, () => { const m = f(); if (!['megumi', 'toji', 'mahoraga'].includes(k)) outline(m, 0x0c0c14, 1.05); return m; }]));
 const NAME = { megumi: '伏黒恵', toji: '伏黒甚爾', mahoraga: '摩虎羅(八握剣異戒神将)', banshou: '万象', tamainu: '玉犬(渾)', gama: '蝦蟇', datto: '脱兎' };
 // ---------- 描画(前・横・後ろ) ----------
 const VW = 640, VH = 900, SW = VW * 3, SH = VH + 80;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(VW, VH, false);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3a4058); scene.add(new THREE.HemisphereLight(0xe8ecff, 0x60587a, 2.4));
-const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(6, 10, 14); scene.add(key); const rim = new THREE.DirectionalLight(0x88a0ff, 0.8); rim.position.set(-8, 6, -10); scene.add(rim);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.MeshBasicMaterial({ color: 0x2a2e40 })); floor.rotation.x = -PI / 2; floor.position.y = -0.02; scene.add(floor);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x7a82a0); scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8298, 2.6));
+const key = new THREE.DirectionalLight(0xfff4e8, 2.4); key.position.set(6, 10, 14); scene.add(key); const rim = new THREE.DirectionalLight(0x88a0ff, 0.8); rim.position.set(-8, 6, -10); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.MeshBasicMaterial({ color: 0x5a6078 })); floor.rotation.x = -PI / 2; floor.position.y = -0.02; scene.add(floor);
 const model = BUILD[WHO](); scene.add(model); const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
 const out = document.createElement('canvas'); out.width = SW; out.height = SH; document.body.appendChild(out); const o = out.getContext('2d');
-o.fillStyle = '#1c2030'; o.fillRect(0, 0, SW, SH);
+o.fillStyle = '#2a2e44'; o.fillRect(0, 0, SW, SH);
 const views = [['前', new THREE.Vector3(0, 0, 1)], ['横', new THREE.Vector3(1, 0, 0)], ['後ろ', new THREE.Vector3(0, 0, -1)]];
 const span = Math.max(size.y * 1.12, (size.x > size.z ? size.x : size.z) * 1.25) ; const asp = VW / VH;
 views.forEach(([label, dir], i) => { const wv = dir.x ? size.z : size.x; const half = Math.max(size.y * 0.56, wv * 0.54 / asp); const cam = new THREE.OrthographicCamera(-half * asp, half * asp, half, -half, 0.1, 200);
