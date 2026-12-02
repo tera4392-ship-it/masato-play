@@ -38,3 +38,8 @@
 2. 建物がのっぺりしている。→ 煉瓦・漆喰・瓦・石畳などの質感を作る。
 3. ぼかしがない。→ 被写界深度のぼかしを入れる。
 4. 武器の残像・スピード線が弱い。→ 刃の残像と放射状のスピード線を強くする。
+
+## キャラデザ(第1稿)
+- `design.html` / `src/design.js` / `design_render.cjs` で、前・横・後ろの3面図を作る(`node design_render.cjs megumi toji mahoraga banshou tamainu gama datto` → `out/design/*.png`)。
+- 登場: 伏黒恵、伏黒甚爾、摩虎羅、式神(万象・玉犬(渾)・蝦蟇・脱兎)。
+- 顔・体は1ブロック4ドットで描き込み(従来の2倍の細かさ)。社長の確認待ち。
