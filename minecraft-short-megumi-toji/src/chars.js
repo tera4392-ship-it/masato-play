@@ -401,7 +401,7 @@ export function makeMegumi(scene) {
   return C;
 }
 // ================= 伏黒甚爾(黒い髪・褐色の腕・白いズボン・暗い紫の肩布・口元の傷) =================
-const TSK = '#e2ac86', TSK2 = '#c08c6a', THAIR = '#121218';
+const TSK = '#ecd0c0', TSK2 = '#cfa898', THAIR = '#121218';
 const tojiPaint = {
   head(f, x, w, h) {
     dot(x, TSK, 0, 0, w, h);
@@ -418,11 +418,13 @@ const tojiPaint = {
     if (f === 'front') { dot(x, '#101016', 3, 2, 2, 10); dot(x, '#26262e', 1, 3, 2, 2); dot(x, '#26262e', 5, 3, 2, 2); dot(x, '#0e0e14', 0, 10, w, 2); }
     else dot(x, '#0e0e14', 0, 10, w, 2); },
   arm(f, x, w, h) { noise(x, w, h, '#1a1a20', 0.05, 66); dot(x, TSK, 0, 3, w, 9); dot(x, TSK2, 0, 5, w, 1); dot(x, TSK2, 0, 8, w, 1); dot(x, '#14141a', 0, 11, w, 1); },
-  leg(f, x, w, h) { noise(x, w, h, '#e6e2d8', 0.05, 67); dot(x, '#c8c4b8', 2, 3, 1, 6); dot(x, '#16161c', 0, 10, w, 2); },
+  leg(f, x, w, h) { noise(x, w, h, '#dcd8ea', 0.05, 67); dot(x, '#bcb8cc', 2, 3, 1, 6); dot(x, '#16161c', 0, 10, w, 2); },
 };
 export function makeToji(scene) {
   const C = makeChar(tojiPaint, scene);
-  const cloth = new THREE.Mesh(new THREE.BoxGeometry(11.4 * PX, 2.4 * PX, 6 * PX), new THREE.MeshLambertMaterial({ color: 0x2c1e4c, emissive: 0x0e0818 })); cloth.position.set(0, 11.2 * PX, 0); C.torso.add(cloth); C.mats.push(cloth.material);
+  const pm = new THREE.MeshLambertMaterial({ color: 0x4a2a5a, emissive: 0x1a0c24 }); C.mats.push(pm); const pm2 = new THREE.MeshLambertMaterial({ color: 0x3a1e4c, emissive: 0x12081c }); C.mats.push(pm2);
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(12.4 * PX, 3.4 * PX, 6.6 * PX), pm); cloth.position.set(0, 11.0 * PX, 0); C.torso.add(cloth);
+  for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry((4.6 - k * 0.2) * PX, 2.8 * PX, 3.4 * PX), k % 2 ? pm2 : pm); r.position.set((4.2 - k * 1.7) * PX, (9.0 - k * 1.9) * PX, -3.4 * PX); r.rotation.z = 0.5; C.torso.add(r); }
   const sash = new THREE.Mesh(new THREE.BoxGeometry(8.6 * PX, 2.2 * PX, 4.6 * PX), new THREE.MeshLambertMaterial({ color: 0x0c0c12 })); sash.position.set(0, 0.2 * PX, 0); C.hips.add(sash);
   [-1, 1].forEach(s => { const t = new THREE.Mesh(new THREE.BoxGeometry(1 * PX, 5 * PX, 0.5 * PX), sash.material); t.position.set(s * 1.4 * PX, -2.4 * PX, -2.5 * PX); t.rotation.set(0.1, 0, s * 0.12); C.hips.add(t); });
   C.root.scale.setScalar(1.1); return C;

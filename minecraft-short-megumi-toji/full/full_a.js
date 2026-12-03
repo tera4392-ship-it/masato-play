@@ -78,11 +78,11 @@ const MH = mahoraga(); MH.scale.setScalar(0.082); const MHW = new THREE.Group();
 function poseM(s) { MHW.position.set(s.x, s.y, s.z); MHW.rotation.y = s.yaw; MR.hips.rotation.set(s.flip ?? 0, 0, s.roll ?? 0); MR.torso.rotation.set(s.lean ?? 0, s.twist ?? 0, 0); MR.neck.rotation.x = s.headP ?? 0;
   MR.arms[0].rotation.set(-(s.Rf ?? 0.05), 0, -(s.Rab ?? 0.1)); MR.arms[1].rotation.set(-(s.Lf ?? 0.05), 0, (s.Lab ?? 0.1)); MR.legs[0].rotation.x = -(s.lr ?? 0); MR.legs[1].rotation.x = -(s.ll ?? 0); MR.hips.position.y = 13 * Math.cos(Math.max(Math.abs(s.lr ?? 0), Math.abs(s.ll ?? 0))); }
 // ---- 影の円盤(召喚・領域) ----
-const SHD = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x050510, transparent: true, opacity: 0.92, depthWrite: false })); SHD.rotation.x = -PI / 2; SHD.position.y = 0.07; SHD.visible = false; scene.add(SHD);
-const SHM = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x050510, transparent: true, opacity: 0.92, depthWrite: false })); SHM.rotation.x = -PI / 2; SHM.position.y = 0.07; SHM.visible = false; scene.add(SHM);
+const SHD = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x07103a, transparent: true, opacity: 0.94, depthWrite: false })); SHD.rotation.x = -PI / 2; SHD.position.y = 0.07; SHD.visible = false; scene.add(SHD);
+const SHM = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x07103a, transparent: true, opacity: 0.94, depthWrite: false })); SHM.rotation.x = -PI / 2; SHM.position.y = 0.07; SHM.visible = false; scene.add(SHM);
 const DOM = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, a: { value: 1 } },
   vertexShader: 'varying vec2 vU; void main(){ vU=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader: 'uniform float time,a; varying vec2 vU; void main(){ float r=length(vU); float w=0.5+0.5*sin(r*38.0-time*5.0)*sin(atan(vU.y,vU.x)*7.0+time*1.5); vec3 c=mix(vec3(0.01,0.01,0.05),vec3(0.18,0.1,0.5),w*0.5*(1.0-r)); c+=vec3(0.1,0.5,0.9)*pow(max(0.0,1.0-abs(r-0.97)*30.0),2.0)*1.4; gl_FragColor=vec4(c,a*(0.96-0.1*r));}' }));
+  fragmentShader: 'uniform float time,a; varying vec2 vU; void main(){ float r=length(vU); float w=0.5+0.5*sin(r*38.0-time*5.0)*sin(atan(vU.y,vU.x)*7.0+time*1.5); vec3 c=mix(vec3(0.01,0.02,0.1),vec3(0.06,0.16,0.62),w*0.5*(1.0-r)); c+=vec3(0.2,0.6,1.0)*pow(max(0.0,1.0-abs(r-0.97)*30.0),2.0)*1.4; gl_FragColor=vec4(c,a*(0.96-0.1*r));}' }));
 DOM.rotation.x = -PI / 2; DOM.position.y = 0.08; DOM.visible = false; scene.add(DOM);
 // ---- 鎖(万里ノ鎖) ----
 const CHAIN = Array.from({ length: 36 }, () => { const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: 0xdfe6f0, toneMapped: false })); m.visible = false; scene.add(m); return m; });
@@ -145,3 +145,6 @@ const TK = compile([
   [44.8, 'idle', { z: 3 }], [45.0, 'caught', { y: 1.0, z: 3.2 }], [45.2, 'flung', { y: 1.6, z: 0 }], [45.6, 'tumble', { y: 1.0, z: -5 }], [45.95, 'landing', { y: 0, z: -8.5 }], [46.2, 'chainT', { z: -8.5 }], [46.8, 'chainT'], [47.2, 'throwT', { z: -8.5 }], [47.6, 'idle', { z: -8 }], [48.2, 'idle', { z: -6 }], [48.6, 'grapple', { z: -1.3 }], [49.9, 'grapple', { z: -1.9 }], [50.0, 'flung', { y: 1.5, z: -3 }], [50.4, 'flung', { y: 2.8, z: -13 }], [50.8, 'flung', { y: 3.0, z: -25 }],
   [53.9, 'dive', { x: 0, y: 44, z: 2.4 }], [54.3, 'stab', { y: 3.6, z: 2.3 }], [54.55, 'stab', { y: 3.6, z: 2.3 }], [58.2, 'idle', { y: 0, z: 2.5 }], [58.5, 'idle'], [59.8, 'urge', { z: 3.0 }], [60.8, 'urge'], [61.4, 'idle'], [62.4, 'idle', { z: 4 }], [69.4, 'idle'], [70.2, 'spearUp'], [71.8, 'spearUp'], [72.4, 'spearCut'], [73.2, 'idle', { z: 4 }], [80.5, 'idle'],
 ]);
+
+// 空の月(四角い光る月)
+{ const mm = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 2), new THREE.MeshBasicMaterial({ color: 0xcfe0ff, toneMapped: false, fog: false })); mm.position.set(-70, 95, -190); mm.rotation.set(0, 0.5, 0.3); scene.add(mm); const mg2 = new THREE.Mesh(new THREE.BoxGeometry(26, 26, 1), new THREE.MeshBasicMaterial({ color: 0x5a78d0, transparent: true, opacity: 0.25, toneMapped: false, fog: false })); mg2.position.copy(mm.position).add(V3(0, 0, 2)); mg2.rotation.copy(mm.rotation); scene.add(mg2); }

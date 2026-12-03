@@ -12,6 +12,7 @@ function part(w, h, d, fn, { top = false, res = RES, emissive = 0 } = {}) {
   const mats = FACES.map(f => { const [fw, fh] = dims[f]; return new THREE.MeshLambertMaterial({ map: paint(fw * res, fh * res, (x, W, H) => fn(f, x, W, H)), emissive: new THREE.Color(emissive) }); });
   const g = new THREE.BoxGeometry(w, h, d); if (top) g.translate(0, -h / 2, 0); return new THREE.Mesh(g, mats);
 }
+const BOXB = new THREE.BoxGeometry(1, 1, 1);
 const solid = (w, h, d, col, o = {}) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col, emissive: o.emissive ?? 0 })); if (o.top) m.geometry.translate(0, -h / 2, 0); return m; };
 const glowBox = (w, h, d, col) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col, toneMapped: false }));
 const at = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
@@ -27,26 +28,28 @@ export function human(sp) {
 }
 // ---------- 摩虎羅(八握剣異戒神将) ----------
 export function mahoraga() {
-  const L = ['#9c94cc', '#8c84c0', '#aaa2d6', '#7e76b4'], LN = '#1c1428';
+  const L = ['#d9d6ec', '#d0cce6', '#e4e2f2', '#c6c2de'], LN = '#2a2440';
   const crack = (x, W, H, seed, n = 14) => { for (let k = 0; k < n; k++) { let px = Math.floor(rnd(seed + k) * W), py = Math.floor(rnd(seed + k * 3) * H); const len = 3 + Math.floor(rnd(seed + k * 7) * 8); for (let s = 0; s < len; s++) { R(x, LN, px, py); px += Math.floor(rnd(seed + k + s * 1.3) * 3) - 1; py += 1; if (px < 0 || px >= W || py >= H) break; } } };
   const c = human({ legH: 13, bodyH: 14, legW: 5, legD: 5, bodyW: 11, bodyD: 5.5, armW: 5, armH: 14, headS: 9,
     head(f, x, W, H) { mott(x, W, H, L, 41); crack(x, W, H, 5, 6);
-      if (f === 'front') { R(x, LN, 6, 16, 10, 1); R(x, LN, 20, 16, 10, 1); R(x, '#1a1426', 7, 17, 8, 1); R(x, '#1a1426', 21, 17, 8, 1); R(x, LN, 14, 20, 3, 3); R(x, LN, 12, 28, 12, 1); R(x, LN, 16, 6, 4, 6); R(x, '#d8b848', 0, 0, W, 2); R(x, '#d8b848', 0, H - 2, W, 2); R(x, '#d8b848', 0, 0, 2, H); R(x, '#d8b848', W - 2, 0, 2, H); }
-      else if (f === 'back') { mott(x, W, H * 0.45, ['#f4f4f8', '#e8e8f0'], 9); R(x, '#e8903a', W / 2 - 2, 0, 4, H * 0.5); R(x, '#d8b848', 0, 0, W, 2); R(x, '#d8b848', 0, H - 2, W, 2); } else { R(x, '#d8b848', 0, 0, W, 2); R(x, '#d8b848', 0, H - 2, W, 2); } },
+      if (f === 'front') { R(x, LN, 6, 16, 10, 1); R(x, LN, 20, 16, 10, 1); R(x, '#1a1426', 7, 17, 8, 1); R(x, '#1a1426', 21, 17, 8, 1); R(x, LN, 14, 20, 3, 3); R(x, LN, 12, 28, 12, 1); R(x, LN, 16, 6, 4, 6); R(x, '#c8c4e0', 0, 0, W, 2); R(x, '#c8c4e0', 0, H - 2, W, 2); R(x, '#c8c4e0', 0, 0, 2, H); R(x, '#c8c4e0', W - 2, 0, 2, H); }
+      else if (f === 'back') { mott(x, W, H * 0.45, ['#f4f4f8', '#e8e8f0'], 9); R(x, '#e8903a', W / 2 - 2, 0, 4, H * 0.5); R(x, '#c8c4e0', 0, 0, W, 2); R(x, '#c8c4e0', 0, H - 2, W, 2); } else { R(x, '#c8c4e0', 0, 0, W, 2); R(x, '#c8c4e0', 0, H - 2, W, 2); } },
     body(f, x, W, H) { mott(x, W, H, L, 42);
       if (f === 'front') { R(x, LN, 21, 0, 2, 14); R(x, LN, 10, 4, 5, 1); R(x, LN, 28, 6, 6, 1); R(x, LN, 6, 10, 8, 1); for (let r = 0; r < 4; r++) { R(x, LN, 14, 26 + r * 8, 16, 1); R(x, LN, 21, 24 + r * 8, 2, 8); } R(x, LN, 12, 18, 20, 1); R(x, '#3a3040', 0, 44, W, 12); R(x, '#8a7a5a', 0, 44, W, 3); }
       else { crack(x, W, H, 6, 12); R(x, '#3a3040', 0, 44, W, 12); R(x, '#8a7a5a', 0, 44, W, 3); } },
     arm(f, x, W, H) { mott(x, W, H, L, 43); crack(x, W, H, 7, 8); R(x, LN, 2, 12, W - 4, 1); R(x, LN, 2, 22, W - 4, 1); R(x, '#e8e4dc', 0, 36, W, 20); for (let r = 0; r < 5; r++) R(x, '#a8a4a0', 0, 38 + r * 4, W, 1); },
     leg(f, x, W, H) { mott(x, W, H, L, 44); crack(x, W, H, 8, 8); R(x, '#3a3040', 0, 0, W, 16); R(x, '#e8e4dc', 0, 36, W, 16); for (let r = 0; r < 4; r++) R(x, '#a8a4a0', 0, 38 + r * 4, W, 1); R(x, '#2a2230', 0, 48, W, 4); } });
-  // 金の縁取り(体と頭の外側に少し大きい金色の殻)
-  const gold = new THREE.MeshBasicMaterial({ color: 0xd8b030, side: THREE.BackSide, toneMapped: false });
-  const outline = (w, h, d, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w * 1.07, h * 1.04, d * 1.1), gold); m.position.y = y; return m; };
-  c.torso.add(outline(11, 14, 5.5, 7)); c.neck.add(outline(9, 9, 9, 4.5)); c.arms.forEach(a => a.add(outline(5, 14, 5, -7))); c.legs.forEach(l => l.add(outline(5, 13, 5, -6.5)));
   // 頭の上の白い髪と、頭上に浮かぶ金の法輪(六角の金板が輪になる)
   const hair = solid(9.4, 2.4, 9.4, 0xf4f4f8, { emissive: 0x303038 }); at(hair, 0, 9.1, 0); c.neck.add(hair);
-  const halo = new THREE.Group(); const gm = new THREE.MeshLambertMaterial({ color: 0xe8c040, emissive: 0x5a4410 }), go = new THREE.MeshBasicMaterial({ color: 0xc88a20, side: THREE.BackSide });
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; const hx = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.9, 6), gm); at(hx, Math.cos(a) * 5.2, 0, Math.sin(a) * 5.2, 0, a, 0); const ho = new THREE.Mesh(hx.geometry, go); ho.scale.setScalar(1.12); hx.add(ho); halo.add(hx); }
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.7, 8), gm); halo.add(hub); const hr = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.7, 8), go); hr.scale.setScalar(1.1); halo.add(hr); at(halo, 0, 14.5, 0); c.neck.add(halo);
+  const gm = new THREE.MeshLambertMaterial({ color: 0xd8b858, emissive: 0x6a5418 });
+  const halo = new THREE.Group(); { const ring = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.38, 6, 48), gm); halo.add(ring); const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.28, 6, 36), gm); halo.add(ring2); const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.8, 8), gm); hub.rotation.x = PI / 2; halo.add(hub);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; const sp = solid(6.2, 0.4, 0.4, 0xd8b858, { emissive: 0x6a5418 }); at(sp, Math.cos(a) * 3.1, Math.sin(a) * 3.1, 0, 0, 0, a); halo.add(sp); const nb = solid(1.5, 1.5, 1.5, 0xe8d078, { emissive: 0x7a6420 }); at(nb, Math.cos(a) * 7.4, Math.sin(a) * 7.4, 0, 0, 0, a + PI / 4); halo.add(nb); const st = solid(1.6, 0.35, 0.35, 0xd8b858, { emissive: 0x6a5418 }); at(st, Math.cos(a) * 6.7, Math.sin(a) * 6.7, 0, 0, 0, a); halo.add(st); } }
+  const holder = new THREE.Group(); holder.add(halo); at(holder, 0, 11.5, -3.4, -0.32, 0, 0); c.neck.add(holder);
+  // 3本の角(白紫のとがった角)
+  [[0, 3.6, 0, 0], [-2.6, 2.6, -0.5, 0.55], [2.6, 2.6, -0.5, -0.55]].forEach(([x, h, z, rz], i) => { const hn = new THREE.Mesh(new THREE.ConeGeometry(0.9, h + 1.6, 4), new THREE.MeshLambertMaterial({ color: 0xe8e6f6, emissive: 0x504e68 })); at(hn, x, 10.5 + (h + 1.6) / 2 - 0.5, z, 0, 0.7, rz); c.neck.add(hn); });
+  // 青く光る目と、首にかかる鎖
+  [-1, 1].forEach(sg => { const ey = new THREE.Mesh(BOXB, new THREE.MeshBasicMaterial({ color: 0x70b8ff, toneMapped: false })); ey.scale.set(2.2, 0.9, 0.3); at(ey, sg * 2.0, 5.2, 4.62, 0, 0, sg * -0.25); c.neck.add(ey); });
+  for (let i = 0; i < 11; i++) { const u = i / 10; const ch = solid(0.9, 0.55, 0.55, 0xc8ccd8, { emissive: 0x30323c }); at(ch, -4.6 + u * 9.2, 13.4 - 2.2 * Math.sin(u * PI), 3.0, 0, 0, (u - 0.5) * 0.9); c.torso.add(ch); }
   // 肩から横へ長く伸びる細い腕(黒い点線つき)と、背中の細い腕
   [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) { const w = solid(17 - k * 1.5, 0.7, 2.6 - k * 0.5, k === 1 ? 0xaaa2d8 : 0x9a92c8, { emissive: 0x141228 }); at(w, s * (13.5 - k * 0.5), 12.4 + k * 1.3, -0.6 - k * 1.2, 0, s * -0.12 * k, s * (0.05 + k * 0.05)); c.torso.add(w); for (let t = 0; t < 9; t++) { const st = solid(0.4, 0.1, 1.0, 0x101018); at(st, s * (6 + t * 1.8 - k), 12.4 + k * 1.3 + 0.4, -0.6 - k * 1.2); c.torso.add(st); } } });
   for (let i = 0; i < 6; i++) { const a = -1.2 + i * 0.48; const th = solid(0.9, 15, 0.9, 0x8e86c0, { top: true }); at(th, Math.sin(a) * 4.5, 11 + Math.cos(a) * 1.2, -3.8, 0.25, 0, -a * 0.9); c.torso.add(th); }
@@ -73,8 +76,9 @@ export function tamainu() {
   const body = part(5.2, 5.6, 11, bP, { res: 4 }); at(body, 0, 8.2, 0); g.add(body);
   const legP = (f, x, W, H) => { mott(x, W, H, BK, 72); R(x, '#f0eef4', 0, H * 0.62, W, H * 0.38); R(x, '#c8c4d0', 0, H * 0.62, W, 1); };
   [[-1.8, -4], [1.8, -4], [-1.8, 4], [1.8, 4]].forEach(([x, z]) => { const l = part(2.2, 6.2, 2.4, legP, { top: true }); at(l, x, 6.2, z); g.add(l); for (let t = 0; t < 3; t++) { const cl = solid(0.4, 0.4, 1.1, 0xffffff); at(cl, x + (t - 1) * 0.7, 0.3, z + 1.7); g.add(cl); } });
-  const hP = (f, x, W, H) => { mott(x, W, H, BK, 73); if (f === 'front') { R(x, '#e02030', 2, 7, 6, 4); R(x, '#e02030', W - 8, 7, 6, 4); R(x, '#ffd8d8', 3, 7, 2, 1); R(x, '#ffd8d8', W - 7, 7, 2, 1); R(x, '#0a0a10', 2, 6, 6, 1); R(x, '#0a0a10', W - 8, 6, 6, 1); R(x, '#14141a', 4, 2, 4, 3); R(x, '#14141a', W - 8, 2, 4, 3); } };
+  const hP = (f, x, W, H) => { mott(x, W, H, BK, 73); if (f === 'front') { R(x, '#60a8ff', 2, 7, 6, 4); R(x, '#60a8ff', W - 8, 7, 6, 4); R(x, '#ffd8d8', 3, 7, 2, 1); R(x, '#ffd8d8', W - 7, 7, 2, 1); R(x, '#0a0a10', 2, 6, 6, 1); R(x, '#0a0a10', W - 8, 6, 6, 1); R(x, '#14141a', 4, 2, 4, 3); R(x, '#14141a', W - 8, 2, 4, 3); } };
   const head = part(5.2, 5.2, 5, hP, { res: 4 }); at(head, 0, 11, 7.4); g.add(head); const snout = solid(2.2, 2.2, 4.2, 0x2a2a36); at(snout, 0, 9.8, 11.2); g.add(snout); const jaw = solid(2.0, 0.9, 3.6, 0xa01028); at(jaw, 0, 8.6, 11); g.add(jaw); for (let t = 0; t < 4; t++) { const tt = solid(0.35, 0.8, 0.35, 0xffffff); at(tt, -0.9 + t * 0.6, 9.2, 13); g.add(tt); const tb = solid(0.35, 0.8, 0.35, 0xffffff); at(tb, -0.9 + t * 0.6, 9.9, 13); g.add(tb); }
+  [-1, 1].forEach(sg => { const ey = new THREE.Mesh(BOXB, new THREE.MeshBasicMaterial({ color: 0x70b8ff, toneMapped: false })); ey.scale.set(1.4, 0.7, 0.2); at(ey, sg * 1.5, 11.5, 9.95, 0, 0, sg * -0.3); g.add(ey); });
   const nose = solid(1.0, 0.8, 0.8, 0x000000); at(nose, 0, 10.8, 13.4); g.add(nose); [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 4), new THREE.MeshLambertMaterial({ color: 0x2a2a36 })); at(e, s * 2.0, 14.4, 7, 0, 0.7, s * 0.25); g.add(e); });
   const tail = solid(1.6, 1.6, 8, 0x2a2a36); at(tail, 0, 9.4, -8.6, -0.35); g.add(tail);
   const fur = new THREE.MeshLambertMaterial({ color: 0x0c0c12 }); for (let i = 0; i < 26; i++) { const sp = solid(0.35, 2.6 + rnd(i) * 1.6, 0.35, 0x1a1a24); at(sp, (rnd(i * 3) - 0.5) * 4, 11.3 + rnd(i) * 0.6, -5 + i * 0.38, 0.5 + (rnd(i) - .5) * 0.4, 0, (rnd(i * 5) - .5) * 0.5); g.add(sp); }
