@@ -129,7 +129,7 @@ export function buildWorld(scene) {
     // 信号・街灯・車・歩行者信号
     for (const [sx, sz] of [[-21, -21], [21, -21], [-21, 21], [21, 21]]) { box(g, 0.3, 7, 0.3, sx, 0, sz, lam(0x3a3c44)); box(g, 1.0, 2.6, 0.8, sx, 6, sz, lam(0x24262e)); box(g, 0.5, 0.5, 0.2, sx, 7.9, sz + 0.5, bas(0xff2a2a)); box(g, 0.5, 0.5, 0.2, sx, 6.5, sz + 0.5, bas(0x2aff6a)); }
     for (let i = 0; i < 20; i++) { const a = (i / 20) * PI * 2; const x = Math.cos(a) * 23.6, z = Math.sin(a) * 23.6; box(g, 0.25, 6.5, 0.25, x, 0.2, z, lam(0x2a2c34)); box(g, 1.1, 0.5, 1.1, x, 6.7, z, bas(0xfff0c0)); }
-    for (let i = 0; i < 14; i++) { const lane = i % 2 ? 4 : -4; const z = -38 - (i * 13) % 60 * (i % 3 === 0 ? -1 : 1); const col = [0xc83a3a, 0x3a5ac8, 0xd8d8d8, 0x2a2a2a][i % 4]; const xx = (i % 2 ? 1 : -1) * (30 + (i * 11) % 40); if (i % 2) { box(g, 4.4, 1.3, 2.0, xx, 0, lane, lam(col)); box(g, 2.4, 0.9, 1.9, xx, 1.3, lane, lam(0x1a2030)); } else { box(g, 2.0, 1.3, 4.4, lane, 0, z, lam(col)); box(g, 1.9, 0.9, 2.4, lane, 1.3, z, lam(0x1a2030)); box(g, 0.4, 0.3, 0.1, lane - 0.6, 0.6, z + 2.25, bas(0xff2a2a)); box(g, 0.4, 0.3, 0.1, lane + 0.6, 0.6, z + 2.25, bas(0xff2a2a)); } }
+    // (車は削除: 社長の指示)
     W.anim.screens = []; scene.add(g);
   })();
   // ======== 五条の領域: 無量空処(星空・光の流れ) ========
