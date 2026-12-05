@@ -1,0 +1,152 @@
+"""死滅回游ショートの書き出し。
+使い方:
+  python render.py snap 3.2 10 25   # 指定秒の静止画を out/snap_*.png に保存
+  python render.py                  # out/shimetsu.mp4 (1080x1920, 30fps, 効果音+BGM) と字幕 out/shimetsu.srt を書き出す
+"""
+import base64, functools, http.server, json, os, subprocess, sys, threading, wave
+import numpy as np
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+FPS = 30
+SR = 44100
+os.makedirs(OUT, exist_ok=True)
+
+
+def serve():
+    class Q(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    h = functools.partial(Q, directory=HERE)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def open_page(p, port):
+    b = p.chromium.launch(executable_path="/opt/pw-browsers/chromium")
+    pg = b.new_page(viewport={"width": 1080, "height": 1920})
+    pg.add_init_script("window.EXPORT = true")
+    pg.goto(f"http://127.0.0.1:{port}/index.html")
+    pg.evaluate("window.fontsReady")
+    return b, pg
+
+
+def grab(pg, t, fmt="image/jpeg", q=0.95):
+    url = pg.evaluate(f"(()=>{{renderAt({t}); return document.getElementById('c').toDataURL('{fmt}', {q});}})()")
+    return base64.b64decode(url.split(",", 1)[1])
+
+
+# ---------------- 音（BGMと効果音をnumpyで合成） ----------------
+def env(n, a=0.005, d=0.3):
+    t = np.arange(n) / SR
+    return np.minimum(1, t / a) * np.exp(-t / d)
+
+
+def tone(f, dur, d=0.2, a=0.003, kind="sin"):
+    n = int(dur * SR); t = np.arange(n) / SR
+    w = np.sin(2 * np.pi * f * t) if kind == "sin" else np.sign(np.sin(2 * np.pi * f * t)) * 0.5
+    return w * env(n, a, d)
+
+
+def noise(dur, d=0.1, lp=0.0, seed=0):
+    n = int(dur * SR); x = np.random.default_rng(seed).standard_normal(n)
+    if lp:
+        y = np.zeros(n); acc = 0.0
+        for i in range(n):
+            acc += lp * (x[i] - acc); y[i] = acc
+        x = y / (np.abs(y).max() + 1e-9)
+    return x * env(n, 0.002, d)
+
+
+def sweep(f0, f1, dur, d=0.4):
+    n = int(dur * SR); t = np.arange(n) / SR
+    f = f0 * (f1 / f0) ** (t / dur)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.002, d)
+
+
+def M(*xs):
+    """長さの違う音を足し合わせる"""
+    n = max(len(x) for x in xs); out = np.zeros(n)
+    for x in xs: out[: len(x)] += x
+    return out
+
+
+SFX = {
+    "boom": lambda: M(0.9 * sweep(140, 35, 1.2, 0.45), 0.25 * noise(0.6, 0.12, 0.08, 1)),
+    "stamp": lambda: M(0.8 * sweep(180, 50, 0.5, 0.15), 0.4 * noise(0.25, 0.05, 0.3, 2)),
+    "pop": lambda: 0.35 * sweep(500, 1100, 0.12, 0.05),
+    "ding": lambda: 0.25 * (tone(1318, 0.8, 0.3) + 0.5 * tone(1976, 0.8, 0.2)),
+    "coin": lambda: 0.25 * np.concatenate([tone(988, 0.08, 0.05), tone(1318, 0.6, 0.25)]),
+    "buzz": lambda: 0.3 * tone(110, 0.7, 0.5, kind="sq") + 0.2 * tone(116, 0.7, 0.5, kind="sq"),
+    "slash": lambda: 0.4 * noise(0.35, 0.08, 0.6, 3) * np.linspace(0.3, 1, int(0.35 * SR)),
+    "whoosh": lambda: 0.18 * noise(0.5, 0.2, 0.05, 4) * np.sin(np.linspace(0, np.pi, int(0.5 * SR))),
+    "sparkle": lambda: 0.12 * M(*[np.pad(tone(2000 + 300 * i, 0.3, 0.08), (int(i * 0.07 * SR), 0)) for i in range(8)]),
+    "x": lambda: M(0.35 * sweep(300, 90, 0.25, 0.08), 0.2 * noise(0.15, 0.04, 0.4, 5)),
+    "fanfare": lambda: 0.18 * M(*[np.pad(tone(f, 0.7, 0.35, kind="sq"), (int(i * 0.12 * SR), 0))
+                                     for i, f in enumerate([523, 659, 784, 1046])]),
+}
+
+
+def bgm(dur):
+    n = int(dur * SR); t = np.arange(n) / SR
+    lfo = 0.6 + 0.4 * np.sin(2 * np.pi * 0.12 * t)
+    drone = (np.sin(2 * np.pi * 55 * t) + 0.6 * np.sin(2 * np.pi * 82.4 * t) + 0.3 * np.sin(2 * np.pi * 110.3 * t)) * lfo
+    # 心音のようなパルス（BPM 100）
+    beat = np.zeros(n); bt = 60 / 100
+    k = sweep(90, 40, 0.3, 0.09)
+    for s in np.arange(0, dur, bt):
+        i = int(s * SR); j = min(n, i + len(k)); beat[i:j] += k[: j - i]
+    fade = np.minimum(1, t / 1.5) * np.minimum(1, (dur - t) / 1.2)
+    return (0.06 * drone + 0.22 * beat) * fade
+
+
+def build_audio(tl, path):
+    dur = tl["DURATION"]; n = int(dur * SR) + SR
+    mix = np.zeros(n)
+    mix[: int(dur * SR)] += bgm(dur)
+    cache = {}
+    for e in tl["sfx"]:
+        s = cache.setdefault(e["type"], SFX[e["type"]]())
+        i = int(e["t"] * SR); j = min(n, i + len(s)); mix[i:j] += s[: j - i]
+    mix = mix[: int(dur * SR)]
+    mix = np.tanh(mix * 1.2) * 0.85
+    data = (np.stack([mix, mix], 1) * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(data.tobytes())
+
+
+def srt(caps, path):
+    f = lambda s: f"{int(s//3600):02}:{int(s%3600//60):02}:{int(s%60):02},{int(s*1000%1000):03}"
+    with open(path, "w", encoding="utf-8") as o:
+        for i, c in enumerate(caps, 1):
+            txt = c["text"].replace("【", "").replace("】", "")
+            o.write(f"{i}\n{f(c['t0'])} --> {f(c['t1'])}\n{txt}\n\n")
+
+
+def main():
+    srv = serve(); port = srv.server_address[1]
+    with sync_playwright() as p:
+        b, pg = open_page(p, port)
+        tl = pg.evaluate("window.TIMELINE")
+        if len(sys.argv) > 1 and sys.argv[1] == "snap":
+            for s in sys.argv[2:]:
+                open(os.path.join(OUT, f"snap_{float(s):05.1f}.png"), "wb").write(grab(pg, float(s), "image/png"))
+            print("duration", tl["DURATION"]); return
+        wav = os.path.join(OUT, "audio.wav"); build_audio(tl, wav)
+        srt(tl["CAPS"], os.path.join(OUT, "shimetsu.srt"))
+        mp4 = os.path.join(OUT, "shimetsu.mp4")
+        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg",
+                               "-i", "-", "-i", wav, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "medium",
+                               "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", mp4], stdin=subprocess.PIPE)
+        total = int(tl["DURATION"] * FPS)
+        for i in range(total):
+            ff.stdin.write(grab(pg, i / FPS))
+            if i % 300 == 0: print(f"{i}/{total}", flush=True)
+        ff.stdin.close(); ff.wait(); b.close()
+        print("wrote", mp4, tl["DURATION"])
+    srv.shutdown()
+
+
+if __name__ == "__main__":
+    main()
