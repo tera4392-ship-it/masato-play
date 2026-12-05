@@ -32,7 +32,8 @@ TAIL = 0.25                   # 次の場面(締め切り)までに残す余白
 
 # 読み間違えやすい言葉は、読み上げる時だけカタカナにする(テロップには関係なし)
 READINGS = {
-    "死滅回游": "シメツカイユウ",
+    "死滅回游": "しめつかいゆう",
+    "日本中": "にほんじゅう",
     "羂索": "ケンジャク",
     "術師": "ジュツシ",
 }
@@ -152,10 +153,13 @@ def main():
     report = []
     for num, s0, s1, lines in SCENES:
         scene = [0] * int(round((s1 - s0) * RATE))
+        prev_end = 0.0
         for start, deadline, text in lines:
-            begin = start + LEAD
+            # 前のセリフが長引いたら、重ならないようにその後ろから始める
+            begin = max(start + LEAD, prev_end + 0.08)
             samples, speed, length = fit(text, speaker, deadline - begin - TAIL)
             end = begin + length
+            prev_end = end
             warn = "  ※締め切り超え!" if end > deadline else ""
             report.append("場面%d  %5.2f〜%5.2f秒 (速さ x%.2f)%s  %s" % (num, begin, end, speed, warn, text))
             print(report[-1])
