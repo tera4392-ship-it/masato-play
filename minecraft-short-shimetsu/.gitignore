@@ -1,0 +1,14 @@
+node_modules
+out/c/
+out/voice/
+out/*_noaudio.mp4
+out/se.wav
+out/narration.wav
+out/audio_*.wav
+out/l*.txt
+out/shimetsu_kaisetsu_v1.mp4
+out/full_noaudio.mp4
+assets/male.htsvoice
+out/voice2/
+out/narration2.wav
+out/audio_full2.wav
