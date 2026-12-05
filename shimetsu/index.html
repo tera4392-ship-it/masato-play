@@ -82,7 +82,8 @@ const SCN = [];        // {t0,t1,cues:[t...],problem}
     const sc = { id: s.scene, t0: t, cues: [], problem: s.problem };
     s.lines.forEach((ln, i) => {
       const n = ln.replace(/[【】\n ]/g, '').length;
-      const d = Math.max(MIN, n / CPS);
+      // ナレーション音声があれば、その長さに合わせる
+      const d = window.CAP_DURS ? window.CAP_DURS[CAPS.length] : Math.max(MIN, n / CPS);
       CAPS.push({ t0: t, t1: t + d, text: ln, scene: s.scene, idx: i });
       sc.cues.push(t);
       t += d + GAP;
@@ -560,9 +561,9 @@ function scene6(t, sc){
   // ゲーム終了ルール → 却下
   if (t >= c2) {
     const k = prog(t, c2 + 0.2, 0.4);
-    const rej = prog(t, c2 + 1.0, 1);
+    const rej = prog(t, c2 + 1.6, 1);
     const shake = rej > 0 && rej < 0.3 ? Math.sin(t * 80) * 8 : 0;
-    const out = eInOut(prog(t, c2 + 2.0, 0.6));
+    const out = 0;
     ctx.save(); ctx.globalAlpha = k * (1 - out); ctx.translate(shake + out * 500, 0);
     ctx.fillStyle = 'rgba(255,42,61,0.12)'; rr(260, y + 340, 560, 90, 12); ctx.fill();
     font(44); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.fillText('＋ ゲームを終わらせる', 540, y + 386);
@@ -730,7 +731,7 @@ window.renderAt = renderAt;
   ev.push({ t: cue(5,1), type: 'boom' });
   ev.push({ t: cue(5,1) + 0.4, type: 'stamp' });
   ev.push({ t: cue(6,1) + 0.6, type: 'coin' });
-  ev.push({ t: cue(6,2) + 1.0, type: 'buzz' });
+  ev.push({ t: cue(6,2) + 1.6, type: 'buzz' });
   ev.push({ t: cue(7,1), type: 'pop' });
   for (let i = 0; i < 3; i++) ev.push({ t: cue(7,2) + i * 0.15, type: 'pop' });
   ev.push({ t: cue(7,3) + 0.1, type: 'slash' });

@@ -1,0 +1,83 @@
+"""ナレーション（イケボ）を作る。
+
+Supertonic 3（多言語TTS、日本語対応）の男性ボイスで、字幕1行ずつ音声を作り
+out/voice/NN.wav と out/voice/durs.json（各行の秒数）を書き出す。
+そのあと render.py を実行すると、映像のタイミングが音声の長さに合わせて組み直される。
+
+使い方:
+  SUPERTONIC_DIR=/path/to/model python narrate.py [声の番号 5-9] [速さ]
+  例) python narrate.py 6 1.15
+
+モデルの入手: npm の @3sln/donki-lle-voice-multi / -2 / -3 に分割して入っている
+（README の「ナレーション」を参照）。
+"""
+import json, os, sys
+import numpy as np
+import sherpa_onnx as so
+import soundfile as sf
+from playwright.sync_api import sync_playwright
+import render
+
+MODEL = os.environ.get("SUPERTONIC_DIR", os.path.join(render.HERE, "..", ".supertonic"))
+VOICE_DIR = os.path.join(render.OUT, "voice")
+
+# TTSが読み間違えやすい語はひらがなで渡す（字幕の表示はそのまま）
+YOMI_TTS = render.YOMI + [
+    ("結界", "けっかい"), ("術式", "じゅつしき"), ("剥奪", "はくだつ"), ("宣誓", "せんせい"),
+    ("黒幕", "くろまく"), ("却下", "きゃっか"), ("一般人", "いっぱんじん"), ("窓口", "まどぐち"),
+]
+
+
+def tts_text(text):
+    text = text.replace("【", "").replace("】", "").replace("\n", "、")
+    for a, b in YOMI_TTS:
+        text = text.replace(a, b)
+    text = text.replace(" ", "、")
+    return text if text.endswith(("。", "？", "！")) else text + "。"
+
+
+def load_tts():
+    m = lambda f: os.path.join(MODEL, f)
+    cfg = so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(
+        supertonic=so.OfflineTtsSupertonicModelConfig(
+            duration_predictor=m("duration_predictor.onnx"), text_encoder=m("text_encoder.onnx"),
+            vector_estimator=m("vector_estimator.onnx"), vocoder=m("vocoder.onnx"), tts_json=m("tts.json"),
+            unicode_indexer=m("unicode_indexer.bin"), voice_style=m("voice.bin")),
+        num_threads=4))
+    return so.OfflineTts(cfg)
+
+
+def trim(w, sr, thr=0.012, pad=0.04):
+    idx = np.where(np.abs(w) > thr)[0]
+    if not len(idx): return w
+    a = max(0, idx[0] - int(pad * sr)); b = min(len(w), idx[-1] + int(pad * sr))
+    return w[a:b]
+
+
+def main():
+    sid = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+    speed = float(sys.argv[2]) if len(sys.argv) > 2 else 1.15
+    os.makedirs(VOICE_DIR, exist_ok=True)
+    srv = render.serve()
+    with sync_playwright() as p:
+        b, pg = render.open_page(p, srv.server_address[1], durs=False)
+        caps = pg.evaluate("window.TIMELINE.CAPS"); b.close()
+    srv.shutdown()
+    tts = load_tts()
+    durs, lines = [], []
+    for i, c in enumerate(caps):
+        g = so.GenerationConfig(); g.sid = sid; g.speed = speed; g.num_steps = 16; g.extra = {"lang": "ja"}
+        a = tts.generate(tts_text(c["text"]), g)
+        w = trim(np.array(a.samples, dtype=np.float32), a.sample_rate)
+        w = w / (np.abs(w).max() + 1e-9) * 0.9
+        sf.write(os.path.join(VOICE_DIR, f"{i:02}.wav"), w, a.sample_rate)
+        durs.append(round(len(w) / a.sample_rate + 0.1, 3))
+        lines.append(tts_text(c["text"]))
+        print(f"{i:02} {durs[-1]:.2f}s {lines[-1]}")
+    json.dump({"sid": sid, "speed": speed, "durs": durs, "lines": lines},
+              open(os.path.join(VOICE_DIR, "durs.json"), "w"), ensure_ascii=False, indent=1)
+    print("total", round(sum(durs), 1), "s")
+
+
+if __name__ == "__main__":
+    main()

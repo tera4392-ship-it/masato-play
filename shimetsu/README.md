@@ -24,3 +24,22 @@
 - `out/yomiage.txt` … 同じ内容を「秒数＋1行」で並べたもの（スマホ版でコピペする用）
 
 読み上げ用テキストは画面に出さない（動画に字幕が焼き込み済み）。音声を作ったらテキストクリップは削除してOK。
+
+## ナレーション（イケボ・自動生成）
+
+`narrate.py` が Supertonic 3（多言語TTS・日本語対応）の男性ボイスで字幕を1行ずつ読み上げ、`out/voice/` に保存する。
+そのあと `render.py` を回すと、字幕・演出・効果音のタイミングが音声の長さに合わせて組み直され、声入りの `out/shimetsu.mp4` ができる（BGMは声の間だけ自動で下がる）。
+
+```
+# モデル（約145MB）は npm の3パッケージに分割されている
+npm pack @3sln/donki-lle-voice-multi @3sln/donki-lle-voice-multi-2 @3sln/donki-lle-voice-multi-3
+# → 各 c/*.js（base64）を voice.js の files 定義どおりに結合して onnx 等に戻し、SUPERTONIC_DIR に置く
+pip install sherpa-onnx soundfile
+SUPERTONIC_DIR=/path/to/model python narrate.py 6 1.05   # 声の番号(5〜9が男性) と 速さ
+python render.py
+```
+
+- 声は 6 番（いちばん低い男性ボイス）、速さ 1.05
+- 読み間違え対策で、結界・術式・剥奪・羂索などは `narrate.py` の `YOMI_TTS` でひらがなにして渡している（画面の字幕は漢字のまま）
+- `out/narration.wav` … 声だけのトラック（CapCutで差し替えたいとき用）
+- モデルのライセンスは Supertonic（OpenRAIL-M 系）に従う

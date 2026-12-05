@@ -1,6 +1,7 @@
 """死滅回游ショートの書き出し。
 使い方:
   python render.py snap 3.2 10 25   # 指定秒の静止画を out/snap_*.png に保存
+  python narrate.py 6 1.05          # 先にナレーションを作ると、映像がその長さに合わせて組み直される
   python render.py                  # out/shimetsu.mp4 (1080x1920, 30fps, 効果音+BGM) と字幕 out/shimetsu.srt を書き出す
 """
 import base64, functools, http.server, json, os, subprocess, sys, threading, wave
@@ -23,10 +24,15 @@ def serve():
     return srv
 
 
-def open_page(p, port):
+VOICE_JSON = os.path.join(OUT, "voice", "durs.json")
+
+
+def open_page(p, port, durs=True):
     b = p.chromium.launch(executable_path="/opt/pw-browsers/chromium")
     pg = b.new_page(viewport={"width": 1080, "height": 1920})
     pg.add_init_script("window.EXPORT = true")
+    if durs and os.path.exists(VOICE_JSON):   # ナレーションの長さに合わせて字幕・演出を配置
+        pg.add_init_script(f"window.CAP_DURS = {json.dumps(json.load(open(VOICE_JSON))['durs'])}")
     pg.goto(f"http://127.0.0.1:{port}/index.html")
     pg.evaluate("window.fontsReady")
     return b, pg
@@ -104,13 +110,28 @@ def bgm(dur):
 def build_audio(tl, path):
     dur = tl["DURATION"]; n = int(dur * SR) + SR
     mix = np.zeros(n)
-    mix[: int(dur * SR)] += bgm(dur)
+    music = np.zeros(n); music[: int(dur * SR)] += bgm(dur)
+    voice = np.zeros(n)
+    if os.path.exists(VOICE_JSON):
+        import soundfile as sf
+        for i, c in enumerate(tl["CAPS"]):
+            w, sr = sf.read(os.path.join(OUT, "voice", f"{i:02}.wav"), dtype="float32")
+            if sr != SR: w = np.interp(np.arange(int(len(w) * SR / sr)) * sr / SR, np.arange(len(w)), w)
+            a = int(c["t0"] * SR); j = min(n, a + len(w)); voice[a:j] += w[: j - a]
+        # 声が出ている間はBGMを下げる（ダッキング）
+        envl = np.convolve(np.abs(voice), np.ones(SR // 10) / (SR // 10), "same")
+        duck = 1 - 0.6 * np.clip(envl / 0.05, 0, 1)
+        duck = np.convolve(duck, np.ones(SR // 5) / (SR // 5), "same")
+        music *= duck
+        sf.write(os.path.join(OUT, "narration.wav"), voice[: int(dur * SR)], SR)
+    mix += music + 1.0 * voice
     cache = {}
     for e in tl["sfx"]:
         s = cache.setdefault(e["type"], SFX[e["type"]]())
-        i = int(e["t"] * SR); j = min(n, i + len(s)); mix[i:j] += s[: j - i]
+        g = 0.6 if os.path.exists(VOICE_JSON) else 1.0
+        i = int(e["t"] * SR); j = min(n, i + len(s)); mix[i:j] += g * s[: j - i]
     mix = mix[: int(dur * SR)]
-    mix = np.tanh(mix * 1.2) * 0.85
+    mix = np.tanh(mix * 1.1) * 0.9
     data = (np.stack([mix, mix], 1) * 32767).astype(np.int16)
     with wave.open(path, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(data.tobytes())
@@ -155,7 +176,7 @@ def main():
         mp4 = os.path.join(OUT, "shimetsu.mp4")
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg",
                                "-i", "-", "-i", wav, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "medium",
-                               "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", mp4], stdin=subprocess.PIPE)
+                               "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", mp4], stdin=subprocess.PIPE)
         total = int(tl["DURATION"] * FPS)
         for i in range(total):
             ff.stdin.write(grab(pg, i / FPS))
