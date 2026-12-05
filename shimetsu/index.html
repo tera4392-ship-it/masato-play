@@ -225,45 +225,7 @@ const ISLANDS = [
   [[132.4,33.0],[132.9,32.7],[133.7,33.4],[134.3,33.2],[134.7,33.8],[134.6,34.2],[133.6,34.4],[132.9,34.0],[132.4,33.5]],
   [[129.8,33.3],[130.4,33.6],[131.0,33.9],[131.6,33.6],[131.9,32.6],[131.3,31.4],[130.7,31.0],[130.2,31.3],[130.2,32.0],[130.5,32.6],[129.8,32.8]],
 ];
-const MAP = { cx: 540, cy: 860, s: 50 };
-function proj(lon, lat, m = MAP){ return [m.cx + (lon - 137.7) * m.s * 0.82, m.cy - (lat - 38.3) * m.s]; }
-const DOMES = [[139.75,35.68],[139.45,35.88],[140.87,38.27],[130.65,31.59],[135.77,35.0],[141.35,43.06],[136.9,35.18],[132.46,34.4],[139.03,37.9],[130.4,33.6]];
-const mapPath = new Path2D();
-for (const isl of ISLANDS) {
-  isl.forEach(([lo, la], i) => { const [x, y] = proj(lo, la); i ? mapPath.lineTo(x, y) : mapPath.moveTo(x, y); });
-  mapPath.closePath();
-}
-// 1000人の点（島の中にランダム配置）
-const DOTS = (() => {
-  const r = rand(7), out = [];
-  while (out.length < 1000) {
-    const x = 240 + r() * 600, y = 470 + r() * 760;
-    if (ctx.isPointInPath(mapPath, x, y)) out.push([x, y, r()]);
-  }
-  return out;
-})();
-
-function drawMap(alpha, dotK, domeK, opt = {}){
-  if (alpha <= 0) return;
-  ctx.save(); ctx.globalAlpha = alpha;
-  ctx.fillStyle = '#16151d'; ctx.fill(mapPath);
-  ctx.strokeStyle = '#4b4858'; ctx.lineWidth = 3; ctx.stroke(mapPath);
-  // 点
-  const n = Math.floor(DOTS.length * clamp(dotK));
-  for (let i = 0; i < n; i++) {
-    const [x, y, r] = DOTS[i];
-    ctx.fillStyle = opt.dotColor || (r < 0.15 ? C.gold : '#ffd9a8');
-    ctx.globalAlpha = alpha * (0.55 + 0.45 * r);
-    ctx.fillRect(x - 2, y - 2, 4, 4);
-  }
-  ctx.globalAlpha = alpha;
-  // 結界
-  DOMES.forEach(([lo, la], i) => {
-    const [x, y] = proj(lo, la);
-    dome(x, y + 6, 30, clamp((domeK * DOMES.length - i)), { grid: false, lw: 3, blur: 18 });
-  });
-  ctx.restore();
-}
+window.ISLANDS = ISLANDS;   // 3D側（scene3d.js）でジオラマに使う
 
 // ---------- 背景・共通UI ----------
 function background(t){
@@ -366,51 +328,41 @@ function ruleBoard(t){
 // ============================================================
 //  各シーン
 // ============================================================
-const STAGE_Y = 980; // ステージの地面の高さ
+// ============================================================
+//  各シーンの文字レイヤー（3Dの上に重ねる）
+//  A(name) … 3D側が書き出したラベル位置 [x, y]
+// ============================================================
+const A = (n, d = [540, 860]) => (window.ANCH && window.ANCH[n]) || d;
 
-function drawBoss(x, y, s, alpha){
-  if (alpha <= 0) return;
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.scale(s, s);
-  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 200);
-  g.addColorStop(0, 'rgba(120,0,30,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 200, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#000'; ctx.strokeStyle = '#5a0a18'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-110, 130); ctx.quadraticCurveTo(-120, -60, -50, -120); ctx.quadraticCurveTo(0, -170, 50, -120);
-  ctx.quadraticCurveTo(120, -60, 110, 130); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(-22, -70, 7, 0, 7); ctx.arc(22, -70, 7, 0, 7); ctx.fill();
-  font(40); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('黒幕', 0, 175);
+function label(text, x, y, sz, color = C.white, k = 1){
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha *= k; font(sz); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.22; ctx.strokeStyle = '#000'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.restore();
+}
+function slash(a, b, k, fade){
+  if (k <= 0 || fade >= 1) return;
+  ctx.save(); ctx.globalAlpha = 1 - fade; ctx.strokeStyle = '#fff'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+  ctx.shadowColor = '#fff'; ctx.shadowBlur = 40;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(lerp(a[0], b[0], k), lerp(a[1], b[1], k)); ctx.stroke(); ctx.restore();
+}
+function counter(cap, val, x, y, color, k = 1, align = 'left'){
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = k; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  font(30); ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+  ctx.strokeText(cap, x, y); ctx.fillStyle = '#b9b5c4'; ctx.fillText(cap, x, y);
+  font(84); ctx.lineWidth = 16; ctx.strokeText(val, x, y + 72); ctx.fillStyle = color; ctx.fillText(val, x, y + 72);
   ctx.restore();
 }
 
-// 冒頭フック：黒幕を倒しても、結界は動き続ける
 function scene0(t, sc){
   const [c0, c1, c2] = sc.cues;
-  const domesX = [240, 540, 840], dy = 1180;
-  // 結界は最初からずっと動いている
-  domesX.forEach((x, i) => dome(x, dy, 120, 1, { grid: false, lw: 3, blur: 18 + 10 * Math.sin(t * 6 + i) }));
-  // 黒幕を斬る
   const slashT = c0 + 0.45;
-  const sl = prog(t, slashT, 0.18);
-  const gone = prog(t, slashT + 0.2, 0.5);
-  drawBoss(540 + (gone > 0 ? Math.sin(t * 60) * 6 * (1 - gone) : 0), 800, 1.15, 1 - gone);
-  if (sl > 0 && sl < 1 || (t > slashT && t < slashT + 0.5)) {
-    ctx.save(); ctx.strokeStyle = C.white; ctx.lineWidth = 14; ctx.lineCap = 'round';
-    ctx.shadowColor = '#fff'; ctx.shadowBlur = 30; ctx.globalAlpha = clamp(1 - prog(t, slashT + 0.2, 0.3));
-    ctx.beginPath(); ctx.moveTo(330, 560); ctx.lineTo(lerp(330, 760, sl), lerp(560, 1010, sl)); ctx.stroke(); ctx.restore();
-  }
-  // 黒幕がいなくても糸（指令）は流れ続ける
-  if (t > c1 && t < c2) {
-    const pulse = (t * 1.4) % 1;
-    domesX.forEach(x => {
-      ctx.save(); ctx.strokeStyle = C.red; ctx.globalAlpha = 0.7; ctx.lineWidth = 3; ctx.setLineDash([10, 10]); ctx.lineDashOffset = -t * 60;
-      ctx.beginPath(); ctx.moveTo(540, 900); ctx.lineTo(x, dy - 120); ctx.stroke();
-      ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.fillStyle = C.red;
-      ctx.beginPath(); ctx.arc(lerp(540, x, pulse), lerp(900, dy - 120, pulse), 8, 0, 7); ctx.fill(); ctx.restore();
-    });
-    ctx.save(); ctx.globalAlpha = prog(t, c1, 0.3); font(36); ctx.fillStyle = C.green; ctx.textAlign = 'center';
-    ctx.fillText(Math.floor(t * 2) % 2 ? '● GAME 続行中' : '○ GAME 続行中', 540, 900); ctx.restore();
-  }
-  if (t < c2) stamp('終わらない', 540, 720, 92, prog(t, c1 + 0.15, 1), C.red, -0.07);
+  if (t < slashT + 0.3) label('黒幕', ...A('boss'), 44, C.white, 1 - prog(t, slashT, 0.3));
+  slash(A('slashA'), A('slashB'), prog(t, slashT, 0.15), prog(t, slashT + 0.2, 0.35));
+  if (t > slashT && t < slashT + 0.12) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, 0, W, H); }
+  if (t > c1 && t < c2) label(Math.floor(t * 2) % 2 ? '● GAME 続行中' : '○ GAME 続行中', ...A('core'), 38, C.green, prog(t, c1, 0.3));
+  if (t < c2) stamp('終わらない', 540, 700, 92, prog(t, c1 + 0.15, 1), C.red, -0.07);
   if (t > c2) {
     ctx.save(); ctx.fillStyle = `rgba(0,0,0,${0.6 * prog(t, c2, 0.3)})`; ctx.fillRect(0, 480, W, 760); ctx.restore();
     stamp('DEATH GAME', 540, 860, 96, prog(t, c2 + 0.1, 1), C.red, -0.06, LATIN);
@@ -419,268 +371,117 @@ function scene0(t, sc){
 
 function scene1(t, sc){
   const [c0, c1] = sc.cues;
-  const a = prog(t, sc.t0, 0.5);
-  const dotK = prog(t, c0 + 0.2, 1.8);
-  const domeK = prog(t, c1 + 0.1, 1.5);
-  drawMap(a, dotK, domeK);
-  // カウンター
-  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  const n = Math.round(1000 * eOut(dotK));
-  if (dotK > 0) { font(30); ctx.fillStyle = C.gray; ctx.fillText('覚醒者', 80, 600); font(78, DELA); ctx.fillStyle = C.gold; ctx.fillText(`${n}人`, 80, 670); }
-  if (domeK > 0) { font(30); ctx.fillStyle = C.gray; ctx.fillText('結界', 80, 770); font(78, DELA); ctx.fillStyle = C.red; ctx.fillText(`${Math.min(10, Math.ceil(domeK * 10))}個`, 80, 840); }
-  ctx.restore();
+  const dotK = prog(t, c0 + 0.2, 1.6), domeK = prog(t, c1 + 0.05, 1.2);
+  counter('覚醒者', `${Math.round(1000 * eOut(dotK))}人`, 70, 560, C.gold, dotK > 0 ? 1 : 0);
+  counter('結界', `${Math.min(10, Math.ceil(domeK * 10))}個`, 70, 740, C.red, domeK > 0 ? 1 : 0);
 }
 
 function scene2(t, sc){
   const [c0, c1, c2] = sc.cues;
-  const hx = [230, 540, 850];
-  const walk = eInOut(prog(t, c1 + 0.4, 1.0));
-  const fear = t < c1 + 0.4;
-  // 右奥の結界（対策後）
-  const domeA = prog(t, c1, 0.4);
-  hx.forEach((x, i) => {
-    const sh = fear ? Math.sin(t * 40 + i) * 3 : 0;
-    house(x, STAGE_Y + 80, 1.15, sh);
-  });
-  // 人影：2人は結界へ、1人(右)は家に残る
-  hx.forEach((x, i) => {
-    const stay = i === 2;
-    let px = x, py = STAGE_Y + 70, col = C.white, s = 0.75;
-    if (!stay) { px = lerp(x, 420 + i * 120, walk); py = lerp(STAGE_Y + 70, STAGE_Y - 160, walk); }
-    if (stay) {
-      const dead = prog(t, c2, 0.5);
-      col = dead > 0 ? '#5a5862' : C.white;
-      ctx.save(); ctx.globalAlpha = 1 - dead * 0.6; person(px, py, s, col); ctx.restore();
-      return;
-    }
-    person(px + (fear ? Math.sin(t * 40 + i) * 3 : 0), py, s, col);
-  });
-  if (domeA > 0) {
-    ctx.save(); ctx.globalAlpha = domeA * 0.9;
-    dome(540, STAGE_Y - 140, 190, domeA, { squash: 0.8, grid: false });
-    font(30); ctx.fillStyle = C.red; ctx.textAlign = 'center'; ctx.fillText('結界で参加を宣誓', 540, STAGE_Y - 330);
-    ctx.restore();
-  }
-  // 砂時計（19日）
   if (t > c1) {
-    const k = prog(t, c1, 0.3);
     const days = Math.max(0, 19 - Math.floor(prog(t, c1 + 0.3, c2 - c1 - 0.3) * 19));
-    ctx.save(); ctx.globalAlpha = k;
-    font(28); ctx.fillStyle = C.gray; ctx.textAlign = 'center'; ctx.fillText('宣誓の期限', 880, 600);
-    font(84, DELA); ctx.fillStyle = days <= 3 ? C.red : C.gold; ctx.fillText(`${days}日`, 880, 680);
-    ctx.restore();
+    counter('宣誓の期限', `${days}日`, 1010, 560, days <= 3 ? C.red : C.gold, prog(t, c1, 0.3), 'right');
+    label('結界で参加を宣誓', ...A('dome'), 34, C.red, prog(t, c1 + 0.2, 0.3));
   }
-  stamp('即アウト', 850, 820, 64, prog(t, c2 + 0.1, 1), C.red, 0.1);
+  const [sx, sy] = A('stay');
+  stamp('即アウト', sx - 40, sy - 40, 64, prog(t, c2 + 0.1, 1), C.red, 0.1);
 }
 
 function scene3(t, sc){
   const [c0, c1, c2] = sc.cues;
-  dome(540, STAGE_Y + 140, 460, prog(t, sc.t0, 0.5), { squash: 0.95 });
-  // 戦う2人（左）
-  person(300, STAGE_Y + 100, 0.9, C.white); person(420, STAGE_Y + 100, 0.9, C.white);
-  // 壁と隠れる人（右）
-  const peek = Math.sin(t * 3) * 6;
-  person(760 + peek, STAGE_Y + 100, 0.85, prog(t, c2, 0.4) > 0 ? '#5a5862' : C.white);
-  ctx.fillStyle = '#2b2933'; ctx.strokeStyle = C.gray; ctx.lineWidth = 3;
-  rr(650, STAGE_Y - 60, 70, 160, 6); ctx.fill(); ctx.stroke();
-  // 得点表示
-  ctx.save(); ctx.textAlign = 'center'; font(36); ctx.fillStyle = C.gold;
-  ctx.fillText('0点', 760, STAGE_Y - 80); ctx.restore();
-  // カウントダウンバー
+  const [hx, hy] = A('hider');
+  label('0点', hx, hy, 40, C.gold);
   if (t > c1) {
     const k = prog(t, c1 + 0.2, c2 - c1 - 0.3);
     const days = Math.max(0, Math.ceil(19 * (1 - k)));
     ctx.save(); ctx.globalAlpha = prog(t, c1, 0.3);
-    font(28); ctx.fillStyle = C.gray; ctx.textAlign = 'center'; ctx.fillText('得点の変動なし', 760, 600);
-    ctx.fillStyle = '#2a2833'; rr(600, 640, 320, 26, 13); ctx.fill();
-    ctx.fillStyle = C.red; rr(600, 640, 320 * (1 - k), 26, 13); ctx.fill();
-    font(60, DELA); ctx.fillStyle = days <= 3 ? C.red : C.white; ctx.fillText(`残り${days}日`, 760, 720);
+    counter('得点の変動なし', `残り${days}日`, 1010, 540, days <= 3 ? C.red : C.white, 1, 'right');
+    ctx.fillStyle = '#2a2833'; rr(690, 690, 320, 22, 11); ctx.fill();
+    ctx.fillStyle = C.red; rr(690, 690, 320 * (1 - k), 22, 11); ctx.fill();
     ctx.restore();
   }
-  stamp('また剥奪', 700, 880, 64, prog(t, c2, 1), C.red, -0.1);
+  stamp('また剥奪', hx - 60, hy + 150, 64, prog(t, c2, 1), C.red, -0.1);
 }
 
 function scene4(t, sc){
   const [c0, c1, c2] = sc.cues;
   if (t < c2) {
-    // 向かい合う2人
-    const lunge = eOut(prog(t, c1 + 0.2, 0.25));
-    const fall = prog(t, c1 + 0.45, 0.4);
-    person(360 + lunge * 120, STAGE_Y + 60, 1.2, C.white);
-    ctx.save(); ctx.translate(720, STAGE_Y + 60); ctx.rotate(fall * 1.2); ctx.globalAlpha = 1 - fall * 0.5;
-    person(0, 0, 1.2, fall > 0 ? '#5a5862' : C.white); ctx.restore();
-    if (t < c1) { ctx.save(); font(120, DELA); ctx.fillStyle = C.gray; ctx.textAlign = 'center'; ctx.fillText('?', 540, STAGE_Y - 120 + Math.sin(t * 4) * 8); ctx.restore(); }
-    if (fall > 0) {
-      ctx.save(); ctx.strokeStyle = C.red; ctx.lineWidth = 10; ctx.globalAlpha = clamp(1 - fall);
-      ctx.beginPath(); ctx.moveTo(620, STAGE_Y - 220); ctx.lineTo(820, STAGE_Y - 20); ctx.stroke(); ctx.restore();
-      const up = eOut(prog(t, c1 + 0.5, 0.6));
-      ctx.save(); ctx.globalAlpha = up; font(90, DELA); ctx.fillStyle = C.gold; ctx.textAlign = 'center';
-      ctx.fillText('+点', 480, STAGE_Y - 160 - up * 40); ctx.restore();
-    }
+    if (t < c1) label('?', A('mid')[0], A('mid')[1] + Math.sin(t * 4) * 8, 130, '#b9b5c4');
+    const up = eOut(prog(t, c1 + 0.45, 0.5));
+    if (up > 0) { const [x, y] = A('a4'); label('+点', x, y - up * 40, 90, C.gold, up); }
   } else {
-    const k1 = eBack(prog(t, c2, 0.4)), k2 = eBack(prog(t, c2 + 0.5, 0.4));
-    [[300, '術師', '5', k1, 'rgba(160,90,255,0.6)'], [780, '一般人', '1', k2, null]].forEach(([x, lb, pt, k, aura]) => {
-      if (k <= 0) return;
-      ctx.save(); ctx.translate(x, STAGE_Y - 80); ctx.scale(k, k);
-      ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.strokeStyle = aura ? '#a05aff' : C.gray; ctx.lineWidth = 4;
-      rr(-190, -260, 380, 470, 24); ctx.fill(); ctx.stroke();
-      person(0, 40, 1.1, C.white, { aura });
-      font(40); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.fillText(lb, 0, 120);
-      font(120, DELA); ctx.fillStyle = C.gold; ctx.fillText(pt + '点', 0, -150);
-      ctx.restore();
-    });
+    const k1 = prog(t, c2, 0.3), k2 = prog(t, c2 + 0.4, 0.3);
+    const [sx, sy] = A('sorc'), [cx, cy] = A('civ');
+    label('5点', sx, sy - 30, 120, C.gold, k1); label('1点', cx, cy - 30, 120, C.gold, k2);
+    label('術師', ...A('sorcF'), 46, '#d4b3ff', k1); label('一般人', ...A('civF'), 46, C.white, k2);
   }
 }
 
 function scene5(t, sc){
   const [c0, c1] = sc.cues;
-  // 右半分が結界の中
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,42,61,0.10)'; ctx.fillRect(560, 560, 520, 600);
-  ctx.shadowColor = C.red; ctx.shadowBlur = 30; ctx.strokeStyle = C.red; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(560, 560); ctx.quadraticCurveTo(520, 860, 560, 1160); ctx.stroke();
-  ctx.restore();
-  ctx.save(); font(30); ctx.textAlign = 'center';
-  ctx.fillStyle = C.gray; ctx.fillText('結界の外', 280, 620);
-  ctx.fillStyle = C.red; ctx.fillText('結界の中', 820, 620); ctx.restore();
-  // 中のプレイヤー
-  person(860, STAGE_Y + 80, 0.9, '#ff8a8a'); person(960, STAGE_Y + 60, 0.8, '#ff8a8a');
-  // 助けに来る人
-  const walk = prog(t, c0 + 0.3, c1 - c0 + 0.2);
-  const x = lerp(170, 680, eInOut(walk));
-  const crossed = x > 560;
-  const flash = crossed ? clamp(1 - (t - (c1)) / 0.5) : 0;
-  person(x, STAGE_Y + 80, 1.0, crossed ? C.red : C.cyan);
-  ctx.save(); ctx.textAlign = 'center'; font(34);
-  ctx.fillStyle = crossed ? C.red : C.cyan;
-  ctx.fillText(crossed ? 'プレイヤー' : '救助', x, STAGE_Y - 50);
-  ctx.restore();
-  if (flash > 0) { ctx.fillStyle = `rgba(255,42,61,${flash * 0.35})`; ctx.fillRect(0, 0, W, H); }
-  stamp('強制参加', 680, 1140, 56, prog(t, c1 + 0.4, 1), C.red, -0.06);
+  label('結界の外', ...A('outside'), 36, '#b9b5c4'); label('結界の中', ...A('inside'), 36, C.red);
+  const crossed = window.ANCH && window.ANCH.crossed;
+  label(crossed ? 'プレイヤー' : '救助', ...A('resc'), 40, crossed ? C.red : C.cyan);
+  const flash = crossed ? clamp(1 - (t - c1) / 0.5) : 0;
+  if (flash > 0) { ctx.fillStyle = `rgba(255,42,61,${flash * 0.3})`; ctx.fillRect(0, 0, W, H); }
+  stamp('強制参加', 600, 1130, 56, prog(t, c1 + 0.4, 1), C.red, -0.06);
 }
 
 function scene6(t, sc){
   const [c0, c1, c2] = sc.cues;
-  // ルール追加の窓口
-  const x = 190, y = 560, w = 700, h = 520;
-  ctx.save();
-  ctx.fillStyle = '#121119'; ctx.strokeStyle = C.gold; ctx.lineWidth = 4;
-  rr(x, y, w, h, 20); ctx.fill(); ctx.stroke();
-  font(36, DELA); ctx.fillStyle = C.gold; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('ルール追加申請', 540, y + 54);
-  // 不満の吹き出し
+  const rejT = capEnd(6, 2) - 0.45;
+  // キャラのふきだし
+  const [bx, by] = A('ch6');
   if (t < c1) {
-    const k = prog(t, c0 + 0.2, 0.4);
-    ctx.globalAlpha = k; font(46); ctx.fillStyle = C.white;
-    ctx.fillText('「このルール おかしくない？」', 540, y + 260 + Math.sin(t * 6) * 4);
+    const k = prog(t, c0 + 0.1, 0.3);
+    ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#fff'; rr(bx - 120, by - 150, 240, 92, 30); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx - 20, by - 60); ctx.lineTo(bx + 10, by - 60); ctx.lineTo(bx - 10, by - 25); ctx.fill();
+    font(56); ctx.fillStyle = C.red; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('不満!!', bx, by - 103 + Math.sin(t * 8) * 3);
+    ctx.restore();
+  }
+  if (t >= rejT) label('…', bx, by - 60, 70, '#9aa4ff', prog(t, rejT + 0.2, 0.3));
+  // ルール追加の窓口（右）
+  const x = 520, y = 620, w = 500, h = 470;
+  ctx.save();
+  ctx.fillStyle = 'rgba(14,13,20,0.9)'; ctx.strokeStyle = C.gold; ctx.lineWidth = 4;
+  rr(x, y, w, h, 20); ctx.fill(); ctx.stroke();
+  font(36); ctx.fillStyle = C.gold; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('ルール追加申請', x + w / 2, y + 50);
+  ctx.strokeStyle = '#3a3744'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 30, y + 90); ctx.lineTo(x + w - 30, y + 90); ctx.stroke();
+  if (t >= c1) {
+    const add = prog(t, c1 + 0.8, 0.4);
+    font(30); ctx.fillStyle = C.gold; ctx.globalAlpha = prog(t, c1 + 0.6, 0.3);
+    ctx.fillText('100点を消費', x + w / 2, y + 140);
+    ctx.globalAlpha = add;
+    ctx.fillStyle = 'rgba(78,224,138,0.15)'; rr(x + 30, y + 180, w - 60, 84, 12); ctx.fill();
+    font(40); ctx.fillStyle = C.green; ctx.fillText('＋ 新しいルール', x + w / 2 + (1 - eOut(add)) * 60, y + 223);
     ctx.globalAlpha = 1;
   }
-  // 100点コイン
-  if (t >= c1) {
-    const drop = eOut(prog(t, c1 + 0.2, 0.5));
-    ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(320, lerp(y + 120, y + 190, drop), 62, 0, Math.PI * 2); ctx.fill();
-    font(40, DELA); ctx.fillStyle = '#3a2a00'; ctx.fillText('100', 320, lerp(y + 120, y + 190, drop) + 2);
-    font(26); ctx.fillStyle = C.gray; ctx.fillText('点を消費', 320, y + 285);
-    // 追加された行
-    const add = prog(t, c1 + 0.8, 0.5);
-    if (add > 0) {
-      ctx.save(); ctx.globalAlpha = add; ctx.translate((1 - eOut(add)) * 80, 0);
-      ctx.fillStyle = 'rgba(78,224,138,0.15)'; rr(430, y + 150, 420, 80, 12); ctx.fill();
-      font(40); ctx.fillStyle = C.green; ctx.textAlign = 'left'; ctx.fillText('＋ 新しいルール', 455, y + 191);
-      ctx.restore();
-    }
-  }
-  // ゲーム終了ルール → 却下
   if (t >= c2) {
-    const k = prog(t, c2 + 0.2, 0.4);
-    const rej = prog(t, capEnd(6, 2) - 0.45, 1);   // 「却下」と言うところで押す
+    const k = prog(t, c2 + 0.15, 0.35);
+    const rej = prog(t, rejT, 1);
     const shake = rej > 0 && rej < 0.3 ? Math.sin(t * 80) * 8 : 0;
-    const out = 0;
-    ctx.save(); ctx.globalAlpha = k * (1 - out); ctx.translate(shake + out * 500, 0);
-    ctx.fillStyle = 'rgba(255,42,61,0.12)'; rr(260, y + 340, 560, 90, 12); ctx.fill();
-    font(44); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.fillText('＋ ゲームを終わらせる', 540, y + 386);
+    ctx.save(); ctx.globalAlpha = k; ctx.translate(shake, 0);
+    ctx.fillStyle = 'rgba(255,42,61,0.14)'; rr(x + 30, y + 300, w - 60, 84, 12); ctx.fill();
+    font(36); ctx.fillStyle = C.white; ctx.fillText('＋ ゲームを終わらせる', x + w / 2, y + 343);
     ctx.restore();
-    stamp('却下', 700, y + 370, 76, rej, C.red, -0.15);
+    stamp('却下', x + w / 2 + 90, y + 340, 72, rej, C.red, -0.15);
   }
   ctx.restore();
 }
 
 function scene7(t, sc){
   const [c0, c1, c2, c3] = sc.cues;
-  const domesX = [240, 540, 840], dy = 1150;
-  const prog_ = t >= c1;                 // プログラムに置き換え後
-  const bossGone = prog(t, c3 + 0.3, 0.6);
-  // 小さな結界（下段）
-  domesX.forEach(x => dome(x, dy, 110, 1, { grid: false, lw: 3 }));
-  // 黒幕
-  const bx = prog_ ? lerp(540, 540, 1) : 540;
-  const by = prog_ ? 650 : 760;
-  ctx.save(); ctx.globalAlpha = 1 - bossGone;
-  const bs = prog_ ? 0.75 : 1;
-  ctx.translate(bx, by); ctx.scale(bs, bs);
-  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 200);
-  g.addColorStop(0, 'rgba(120,0,30,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 200, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#000'; ctx.strokeStyle = '#5a0a18'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-110, 130); ctx.quadraticCurveTo(-120, -60, -50, -120); ctx.quadraticCurveTo(0, -170, 50, -120);
-  ctx.quadraticCurveTo(120, -60, 110, 130); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(-22, -70, 7, 0, 7); ctx.arc(22, -70, 7, 0, 7); ctx.fill();
-  font(40); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.fillText('黒幕', 0, 175);
-  ctx.restore();
-  // 黒幕を倒す斬撃
-  if (t >= c3) {
-    const sl = prog(t, c3 + 0.1, 0.25);
-    ctx.save(); ctx.strokeStyle = C.white; ctx.lineWidth = 12; ctx.globalAlpha = clamp(1.5 - sl - bossGone);
-    ctx.beginPath(); ctx.moveTo(400, 500); ctx.lineTo(lerp(400, 690, sl), lerp(500, 790, sl)); ctx.stroke(); ctx.restore();
-  }
-  // 糸：c0は黒幕→結界、c1以降はプログラム→結界
-  const srcY = prog_ ? 930 : 900;
-  const pulse = (t * 1.2) % 1;
-  domesX.forEach(x => {
-    ctx.save(); ctx.strokeStyle = prog_ ? C.cyan : C.red; ctx.globalAlpha = 0.6; ctx.lineWidth = 3; ctx.setLineDash([10, 10]);
-    ctx.lineDashOffset = -t * 40;
-    ctx.beginPath(); ctx.moveTo(540, srcY); ctx.lineTo(x, dy - 110); ctx.stroke();
-    ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.fillStyle = prog_ ? C.cyan : C.red;
-    ctx.beginPath(); ctx.arc(lerp(540, x, pulse), lerp(srcY, dy - 110, pulse), 7, 0, 7); ctx.fill();
-    ctx.restore();
-  });
-  // プログラム
-  if (prog_) {
-    const k = eBack(prog(t, c1, 0.4));
-    ctx.save(); ctx.translate(540, 880); ctx.scale(k, k);
-    ctx.fillStyle = '#071318'; ctx.strokeStyle = C.cyan; ctx.lineWidth = 4;
-    rr(-170, -60, 340, 110, 14); ctx.fill(); ctx.stroke();
-    font(36); ctx.fillStyle = C.cyan; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('運営プログラム', 0, -10);
-    const on = Math.floor(t * 2) % 2 === 0;
-    font(24); ctx.fillStyle = on ? C.green : '#2a6'; ctx.fillText('● 稼働中', 0, 28);
-    ctx.restore();
-  }
-  // コガネ（式神の窓口）
-  if (t >= c2) {
-    domesX.forEach((x, i) => {
-      const k = eBack(prog(t, c2 + i * 0.15, 0.4));
-      if (k <= 0) return;
-      const yy = dy - 150 + Math.sin(t * 5 + i) * 6;
-      ctx.save(); ctx.translate(x, yy); ctx.scale(k, k);
-      ctx.shadowColor = C.gold; ctx.shadowBlur = 20;
-      ctx.fillStyle = C.gold; ctx.beginPath(); ctx.ellipse(0, 0, 30, 24, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.arc(-10, -3, 4, 0, 7); ctx.arc(10, -3, 4, 0, 7); ctx.fill();
-      ctx.restore();
-    });
-    ctx.save(); ctx.globalAlpha = prog(t, c2 + 0.3, 0.3); font(30); ctx.fillStyle = C.gold; ctx.textAlign = 'center';
-    ctx.fillText('窓口：式神コガネ', 540, dy + 50); ctx.restore();
-  }
-  stamp('止まらない', 540, 640, 72, prog(t, c3 + 0.9, 1), C.red, -0.06);
+  const gone = prog(t, c3 + 0.3, 0.6);
+  label('黒幕', ...A('boss'), 40, C.white, 1 - gone);
+  if (t >= c3) slash(A('slashA'), A('slashB'), prog(t, c3 + 0.1, 0.15), prog(t, c3 + 0.3, 0.35));
+  if (t >= c2) label('窓口：式神コガネ', ...A('shiki'), 36, C.gold, prog(t, c2 + 0.3, 0.3));
+  stamp('止まらない', 540, 600, 72, prog(t, c3 + 0.9, 1), C.red, -0.06);
 }
 
 function scene8(t, sc){
   const [c0, c1, c2] = sc.cues;
-  const a = prog(t, sc.t0, 0.5);
-  drawMap(a * (t < c1 ? 1 : 0.35), 1, 1, { dotColor: '#ff7a86' });
   if (t < c1) {
-    // 皮肉の紙吹雪
     const r = rand(11);
     for (let i = 0; i < 90; i++) {
       const x0 = r() * W, sp = 200 + r() * 260, ph = r() * 6;
@@ -693,6 +494,7 @@ function scene8(t, sc){
     stamp('CONGRATULATIONS', 540, 820, 64, prog(t, c0 + 0.1, 1), C.gold, -0.05, LATIN);
   }
   if (t >= c1 && t < c2) {
+    ctx.save(); ctx.fillStyle = `rgba(0,0,0,${0.55 * prog(t, c1, 0.3)})`; ctx.fillRect(0, 480, W, 760); ctx.restore();
     ['逃げても', '隠れても', '助けに来ても'].forEach((s, i) => {
       const k = prog(t, c1 + i * 0.35, 0.3);
       if (k <= 0) return;
@@ -732,9 +534,10 @@ function renderAt(t){
   const sh = shakeAt(t);
   if (sh) ctx.translate(Math.sin(t * 90) * sh, Math.cos(t * 70) * sh);
   const sc = SCN.find(s => t >= s.t0 && t < s.t1) || SCN[SCN.length - 1];
-  // シーン本体（フェードイン）
+  // シーン本体（3D＋文字、フェードイン）
   ctx.save();
-  ctx.globalAlpha = clamp((t - sc.t0) / 0.25);
+  ctx.globalAlpha = clamp((t - sc.t0) / 0.2);
+  if (window.render3D) ctx.drawImage(window.render3D(t, sc), 0, 0);
   SCENES[sc.id](t, sc);
   ctx.restore();
   problemChip(t, sc);
@@ -797,6 +600,8 @@ function frame(now){
 document.getElementById('play').onclick = () => { playing = !playing; start = performance.now() - cur * 1000; };
 seek.oninput = () => { cur = seek.value / 1000 * DURATION; start = performance.now() - cur * 1000; };
 window.fontsReady.then(() => { if (!window.EXPORT) requestAnimationFrame(frame); });
+</script>
+<script type="module" src="scene3d.js">
 </script>
 </body>
 </html>

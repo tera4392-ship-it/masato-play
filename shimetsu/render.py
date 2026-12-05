@@ -28,13 +28,17 @@ VOICE_JSON = os.path.join(OUT, "voice", "durs.json")
 
 
 def open_page(p, port, durs=True):
-    b = p.chromium.launch(executable_path="/opt/pw-browsers/chromium")
+    b = p.chromium.launch(executable_path="/opt/pw-browsers/chromium",
+                          args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
     pg = b.new_page(viewport={"width": 1080, "height": 1920})
     pg.add_init_script("window.EXPORT = true")
     if durs and os.path.exists(VOICE_JSON):   # ナレーションの長さに合わせて字幕・演出を配置
         pg.add_init_script(f"window.CAP_DURS = {json.dumps(json.load(open(VOICE_JSON))['durs'])}")
     pg.goto(f"http://127.0.0.1:{port}/index.html")
+    pg.on("console", lambda m: m.type in ("error", "warning") and print("[page]", m.text))
+    pg.on("pageerror", lambda e: print("[pageerror]", e))
     pg.evaluate("window.fontsReady")
+    pg.wait_for_function("window.ready3d === true", timeout=60000)
     return b, pg
 
 
