@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>五条より強い最強の呪術師の作り方</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:'Noto Sans JP',sans-serif;color:#fff}
+  canvas{height:88vh;aspect-ratio:9/16;background:#0a0a0f}
+  .ctl{display:flex;gap:10px;align-items:center}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="ctl"><button id="play">再生 / 停止</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  五条より強い 最強の呪術師の作り方 ― 縦型ショート (1080x1920)
+//  window.renderAt(t) で任意の時刻のフレームを描く（書き出し用）
+// ============================================================
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const C = {
+  bg: '#0a0a0f', red: '#ff2a3d', red2: '#b3122a', gold: '#f5c542',
+  white: '#f4f1ea', gray: '#6d6b75', dim: '#2a2833', cyan: '#7fd6ff', green: '#4ee08a'
+};
+const JP = "'Noto Sans JP', sans-serif";
+const DELA = "'Noto Sans JP', sans-serif";          // 見出し（漢字が潰れないようNoto Black）
+const LATIN = "'Dela Gothic One', sans-serif";       // 英字スタンプ用
+
+// ---------- 台本（字幕） ----------
+// 【】で囲んだ部分は金色で強調。\n で改行。
+const SCRIPT = [
+  { scene: 0, lines: [
+    '【五条】より強い',
+    '最強の呪術師の作り方' ]},
+  { scene: 1, problem: '攻撃が当たったら負ける', lines: [
+    'まず 攻撃が当たったら負ける',
+    'だから【無下限呪術】',
+    '自分との間に【無限】を置いて\n攻撃が届かない' ]},
+  { scene: 2, problem: '脳が焼き切れる', lines: [
+    'でも 計算が細かすぎて\n脳が焼き切れる',
+    'そこで【六眼】',
+    '呪力を原子レベルで操って\n消費は【ほぼゼロ】' ]},
+  { scene: 3, problem: '長期戦で呪力切れ', lines: [
+    'それでも 長期戦だと\n呪力が足りない',
+    'だから【里香】をつける',
+    '呪力が【底なし】になる' ]},
+  { scene: 4, problem: '攻撃が遅い', lines: [
+    '守りは完璧 でも攻撃が遅い',
+    '呪力の特性を【雷】にする',
+    '速くて 当たれば【必中】' ]},
+  { scene: 5, problem: '領域の押し合い', lines: [
+    '領域展開は 相手とぶつかると\n押し合いになる',
+    'だから結界を【閉じない】',
+    '外から壊されず\n押し合いにも【強い】' ]},
+  { scene: 6, problem: '相手の術式に縛られる', lines: [
+    '最後に 相手の術式に縛られたら？',
+    '【天の逆鉾】で',
+    '発動中の術式を【強制解除】' ]},
+  { scene: 7, lines: [
+    '触れられず 尽きず 速く 閉じず',
+    '術式も消せる',
+    'おめでとうございます',
+    '【最強の呪術師】の完成です' ]},
+];
+
+// 文字数から字幕の長さを決める（早口ナレーション想定：約7.5字/秒）
+const CPS = 7.5, GAP = 0.08, MIN = 1.0;   // GAP: 字幕と字幕の間（テンポ）
+const CAPS = [];       // {t0,t1,text,scene,idx}
+const SCN = [];        // {t0,t1,cues:[t...],problem}
+(function buildTimeline(){
+  let t = 0.3;
+  for (const s of SCRIPT) {
+    const sc = { id: s.scene, t0: t, cues: [], problem: s.problem };
+    s.lines.forEach((ln, i) => {
+      const n = ln.replace(/[【】\n ]/g, '').length;
+      // ナレーション音声があれば、その長さに合わせる
+      const d = window.CAP_DURS ? window.CAP_DURS[CAPS.length] : Math.max(MIN, n / CPS);
+      CAPS.push({ t0: t, t1: t + d, text: ln, scene: s.scene, idx: i });
+      sc.cues.push(t);
+      t += d + GAP;
+    });
+    t += 0.12;              // 場面の切り替えの間
+    sc.t1 = t;
+    SCN.push(sc);
+  }
+  SCN[SCN.length - 1].t1 += 1.3;   // 最後の余韻
+})();
+const DURATION = SCN[SCN.length - 1].t1;
+window.TIMELINE = { DURATION, CAPS, SCN };
+
+// ---------- ルール板 ----------
+const RULES = [
+  { at: [1, 1], text: '無下限呪術　攻撃が届かない' },
+  { at: [2, 1], text: '六眼　呪力の消費ほぼゼロ' },
+  { at: [3, 1], text: '里香　呪力が底なし' },
+  { at: [4, 1], text: '呪力の特性：雷　速くて必中' },
+  { at: [5, 1], text: '閉じない領域　外から壊されない' },
+  { at: [6, 1], text: '天の逆鉾　術式を強制解除' },
+];
+function cueTime(scene, idx){ return SCN[scene].cues[idx]; }
+function capEnd(scene, idx){ return CAPS.find(c => c.scene === scene && c.idx === idx).t1; }
+
+// ---------- 汎用 ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - clamp(k), 3);
+const eInOut = k => { k = clamp(k); return k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2; };
+const eBack = k => { k = clamp(k); const c = 1.9; return 1 + (c+1)*Math.pow(k-1,3) + c*Math.pow(k-1,2); };
+const prog = (t, a, d) => clamp((t - a) / d);
+function rand(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function font(sz, f = JP){ ctx.font = `900 ${sz}px ${f}`; }
+
+// 強調つきテキスト（中央揃え）
+function richLine(str, cx, y, sz, opt = {}){
+  const parts = []; let gold = false, buf = '';
+  for (const ch of str) {
+    if (ch === '【' || ch === '】') { if (buf) parts.push({ s: buf, g: gold }); buf = ''; gold = ch === '【'; continue; }
+    buf += ch;
+  }
+  if (buf) parts.push({ s: buf, g: gold });
+  font(sz, opt.font || JP);
+  const total = parts.reduce((a, p) => a + ctx.measureText(p.s).width, 0);
+  let x = cx - total / 2;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.lineJoin = 'round';
+  for (const p of parts) {
+    ctx.lineWidth = opt.stroke ?? sz * 0.22; ctx.strokeStyle = '#000';
+    ctx.strokeText(p.s, x, y);
+    ctx.fillStyle = p.g ? (opt.hi || C.gold) : (opt.color || C.white);
+    ctx.fillText(p.s, x, y);
+    x += ctx.measureText(p.s).width;
+  }
+  return total;
+}
+function fitSize(lines, maxW, sz){
+  for (;;) {
+    font(sz);
+    const w = Math.max(...lines.map(l => ctx.measureText(l.replace(/[【】]/g, '')).width));
+    if (w <= maxW || sz <= 30) return sz;
+    sz -= 2;
+  }
+}
+
+// スタンプ（ドンと押される文字）
+function stamp(text, cx, cy, sz, k, color = C.red, rot = -0.08, f = DELA){
+  if (k <= 0) return;
+  const s = lerp(2.4, 1, eOut(k / 0.35)), a = clamp(k / 0.15);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha *= a;
+  font(sz, f);
+  const w = ctx.measureText(text).width + sz * 0.8, h = sz * 1.35;
+  ctx.lineWidth = sz * 0.09; ctx.strokeStyle = color;
+  rr(-w/2, -h/2, w, h, sz * 0.12); ctx.stroke();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, sz * 0.04);
+  ctx.restore();
+}
+
+// 人影
+function person(x, y, s, color = C.white, opt = {}){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (opt.aura) {
+    const g = ctx.createRadialGradient(0, -40, 5, 0, -40, 90);
+    g.addColorStop(0, opt.aura); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -40, 90, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(0, -78, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-22, -42); ctx.quadraticCurveTo(0, -60, 22, -42); ctx.lineTo(26, 0); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// 結界（ドーム）
+function dome(cx, by, r, k = 1, opt = {}){
+  if (k <= 0) return;
+  const rr_ = r * eBack(k);
+  ctx.save();
+  const col = opt.color || C.red;
+  const g = ctx.createRadialGradient(cx, by, rr_ * 0.2, cx, by, rr_);
+  g.addColorStop(0, 'rgba(255,42,61,0.05)'); g.addColorStop(1, 'rgba(255,42,61,0.28)');
+  ctx.fillStyle = opt.fill || g;
+  ctx.beginPath(); ctx.ellipse(cx, by, rr_, rr_ * (opt.squash || 1), 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.shadowColor = col; ctx.shadowBlur = opt.blur ?? 24;
+  ctx.strokeStyle = col; ctx.lineWidth = opt.lw || 4;
+  ctx.beginPath(); ctx.ellipse(cx, by, rr_, rr_ * (opt.squash || 1), 0, Math.PI, 0); ctx.stroke();
+  ctx.shadowBlur = 0;
+  if (opt.grid !== false && rr_ > 40) {
+    ctx.globalAlpha = 0.35; ctx.lineWidth = 2;
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath(); ctx.ellipse(cx, by, rr_ * i / 4, rr_ * (opt.squash || 1), 0, Math.PI, 0); ctx.stroke();
+    }
+    for (let i = 1; i < 3; i++) {
+      const yy = by - rr_ * (opt.squash || 1) * i / 3, ww = rr_ * Math.sqrt(1 - (i/3) ** 2);
+      ctx.beginPath(); ctx.ellipse(cx, yy, ww, ww * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function house(x, y, s, shake = 0){
+  ctx.save(); ctx.translate(x + shake, y); ctx.scale(s, s);
+  ctx.fillStyle = '#1b1a22'; ctx.strokeStyle = C.gray; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(-90, -100); ctx.lineTo(0, -170); ctx.lineTo(90, -100); ctx.lineTo(90, 0); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8c56a33'; rr(-34, -86, 68, 56, 6); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 背景・共通UI ----------
+function background(t){
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(540, 860, 100, 540, 860, 1100);
+  g.addColorStop(0, '#1a0d14'); g.addColorStop(1, '#050507');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // うっすら網目
+  ctx.save(); ctx.globalAlpha = 0.05; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+  const off = (t * 12) % 60;
+  for (let x = -60 + off; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = -60 + off; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.restore();
+}
+
+function header(t){
+  const a = clamp((t - 0.05) / 0.3);
+  ctx.save(); ctx.globalAlpha = a;
+  font(46); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#000';
+  ctx.strokeText('五条より強い 最強の呪術師の作り方', 540, 118);
+  ctx.fillStyle = C.gold; ctx.fillText('五条より強い 最強の呪術師の作り方', 540, 118);
+  ctx.fillStyle = C.red; ctx.fillRect(330, 160, 420, 5);
+  ctx.restore();
+}
+
+function captions(t){
+  const cap = CAPS.find(c => t >= c.t0 && t < c.t1 + GAP);
+  if (!cap) return;
+  const k = prog(t, cap.t0, 0.18);
+  const lines = cap.text.split('\n');
+  const sz = fitSize(lines, 960, 72);
+  const lh = sz * 1.3;
+  const y0 = 300 - (lines.length - 1) * lh / 2;
+  ctx.save(); ctx.globalAlpha = k;
+  ctx.translate(0, (1 - eOut(k)) * 18);
+  lines.forEach((l, i) => richLine(l, 540, y0 + i * lh, sz));
+  ctx.restore();
+}
+
+function problemChip(t, sc){
+  if (!sc.problem) return;
+  const k = prog(t, sc.t0, 0.3);
+  // 対策が始まったら「対策」チップに切り替え
+  const solved = t >= sc.cues[1];
+  ctx.save(); ctx.globalAlpha = k;
+  const label = solved ? '対策' : '問題';
+  const col = solved ? C.green : C.red;
+  font(40);
+  const tw = ctx.measureText(sc.problem).width;
+  const w = 130 + tw + 40, x = 540 - w / 2, y = 440;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; rr(x, y, w, 70, 35); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 3; rr(x, y, w, 70, 35); ctx.stroke();
+  ctx.fillStyle = col; rr(x + 8, y + 8, 110, 54, 27); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  font(34); ctx.fillText(label, x + 63, y + 37);
+  ctx.fillStyle = C.white; ctx.textAlign = 'left'; font(40);
+  if (solved) { ctx.globalAlpha *= 0.55; }
+  ctx.fillText(sc.problem, x + 135, y + 37);
+  if (solved) { ctx.strokeStyle = C.white; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 135, y + 37); ctx.lineTo(x + 135 + tw, y + 37); ctx.stroke(); }
+  ctx.restore();
+}
+
+function ruleBoard(t){
+  const tShow = cueTime(1, 1) - 0.2;
+  const a = prog(t, tShow, 0.4);
+  if (a <= 0) return;
+  const finale = SCN[7].t0;
+  const x = 70, y = 1250, w = 940, h = 450;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(12,11,16,0.92)'; rr(x, y, w, h, 22); ctx.fill();
+  ctx.strokeStyle = '#3a3744'; ctx.lineWidth = 3; rr(x, y, w, h, 22); ctx.stroke();
+  font(32, DELA); ctx.fillStyle = C.gold; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('スペック', x + 34, y + 44);
+  font(26); ctx.fillStyle = C.gray; ctx.fillText('最強の呪術師', x + 180, y + 46);
+  const cnt = RULES.filter(r => t >= cueTime(...r.at)).length;
+  ctx.textAlign = 'right'; font(28); ctx.fillStyle = C.gray;
+  ctx.fillText(`${cnt} / ${RULES.length}`, x + w - 30, y + 46);
+  RULES.forEach((r, i) => {
+    const t0 = cueTime(...r.at);
+    const k = prog(t, t0, 0.45);
+    if (k <= 0) return;
+    const yy = y + 108 + i * 56;
+    const fresh = clamp(1 - (t - t0) / 1.2);
+    ctx.save(); ctx.globalAlpha = a * clamp(k * 2); ctx.translate((1 - eOut(k)) * 120, 0);
+    if (fresh > 0) { ctx.fillStyle = `rgba(245,197,66,${0.18 * fresh})`; rr(x + 18, yy - 25, w - 36, 50, 10); ctx.fill(); }
+    ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(x + 54, yy, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; font(24); ctx.fillText(String(i + 1), x + 54, yy + 1);
+    ctx.textAlign = 'left'; font(33); ctx.fillStyle = C.white; ctx.fillText(r.text, x + 88, yy + 1);
+    // 完成時のチェック
+    const ck = prog(t, finale + 0.15 * i, 0.3);
+    if (ck > 0) {
+      ctx.strokeStyle = C.green; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.globalAlpha = ck;
+      ctx.beginPath(); ctx.moveTo(x + w - 70, yy); ctx.lineTo(x + w - 56, yy + 13); ctx.lineTo(x + w - 32, yy - 14); ctx.stroke();
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// ============================================================
+//  各シーン
+// ============================================================
+// ============================================================
+//  各シーンの文字レイヤー（3Dの上に重ねる）
+//  A(name) … 3D側が書き出したラベル位置 [x, y]
+// ============================================================
+const A = (n, d = [540, 860]) => (window.ANCH && window.ANCH[n]) || d;
+
+function label(text, x, y, sz, color = C.white, k = 1){
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha *= k; font(sz); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = sz * 0.22; ctx.strokeStyle = '#000'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.restore();
+}
+function counter(cap, val, x, y, color, k = 1, align = 'left'){
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = k; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  font(30); ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+  ctx.strokeText(cap, x, y); ctx.fillStyle = '#b9b5c4'; ctx.fillText(cap, x, y);
+  font(80); ctx.lineWidth = 16; ctx.strokeText(val, x, y + 70); ctx.fillStyle = color; ctx.fillText(val, x, y + 70);
+  ctx.restore();
+}
+// 横長ゲージ
+function gauge(cap, v, x, y, w, color, k = 1, valText){
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = k;
+  font(28); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+  ctx.strokeText(cap, x, y); ctx.fillStyle = '#d8d4e2'; ctx.fillText(cap, x, y);
+  if (valText) { ctx.textAlign = 'right'; font(34); ctx.strokeText(valText, x + w, y); ctx.fillStyle = color; ctx.fillText(valText, x + w, y); }
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; rr(x, y + 26, w, 26, 13); ctx.fill();
+  ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 2; rr(x, y + 26, w, 26, 13); ctx.stroke();
+  ctx.fillStyle = color; rr(x, y + 26, Math.max(26, w * clamp(v)), 26, 13); ctx.fill();
+  ctx.restore();
+}
+
+function scene0(t, sc){
+  const [c0, c1] = sc.cues;
+  stamp('最強', 540, 1130, 110, prog(t, c1 + 0.2, 1), C.gold, -0.06);
+}
+
+function scene1(t, sc){
+  const [c0, c1, c2] = sc.cues;
+  label('呪霊', ...A('enemy'), 38, '#c9a0ff');
+  if (t < c1 && t > c0 + 0.55) {
+    const k = prog(t, c0 + 0.55, 0.12); ctx.fillStyle = `rgba(255,42,61,${0.35 * (1 - prog(t, c0 + 0.65, 0.4))})`; ctx.fillRect(0, 0, W, H);
+    stamp('被弾', ...A('hero'), 60, k, C.red, 0.12);
+  }
+  if (t >= c1) label('無下限', ...A('hero'), 40, C.cyan, prog(t, c1 + 0.2, 0.3));
+  if (t >= c2) {
+    const [x, y] = A('shot');
+    label('止まる', x, y - 70, 40, C.white, prog(t, c2 + 0.6, 0.3));
+    label('∞', x, y - 140, 80, C.cyan, prog(t, c2 + 0.8, 0.3));
+  }
+}
+
+function scene2(t, sc){
+  const [c0, c1, c2] = sc.cues;
+  const heat = t < c1 ? eOut(prog(t, c0 + 0.1, 1.2)) : 1 - prog(t, c1 + 0.2, 0.5);
+  gauge('脳の負荷', heat, 560, 560, 440, heat > 0.7 ? C.red : C.gold, 1, `${Math.round(heat * 100)}%`);
+  if (t < c1 && heat > 0.75) label('オーバーヒート', ...A('hero'), 40, C.red, 1);
+  if (t >= c1) label('六眼', ...A('eyes'), 44, C.cyan, prog(t, c1 + 0.1, 0.3));
+  if (t >= c2) {
+    const use = 1 - eOut(prog(t, c2 + 0.1, 0.9)) * 0.99;
+    gauge('呪力の消費', use, 560, 680, 440, C.cyan, prog(t, c2, 0.3), `${Math.round(use * 100)}%`);
+  }
+}
+
+function scene3(t, sc){
+  const [c0, c1, c2] = sc.cues;
+  let v;
+  if (t < c1) v = 1 - eOut(prog(t, c0 + 0.1, 1.4)) * 0.92;
+  else v = 0.08 + 0.92 * eOut(prog(t, c2, 0.8));
+  const full = t >= c2 + 0.5;
+  gauge('呪力', v, 560, 560, 440, v < 0.25 ? C.red : C.cyan, 1, full ? '∞' : `${Math.round(v * 100)}%`);
+  if (t >= c1) label('里香', ...A('spirit'), 48, '#d4b3ff', prog(t, c1 + 0.4, 0.3));
+  if (t < c1 && v < 0.3) label('ガス欠…', ...A('hero'), 40, C.red, 1);
+}
+
+function scene4(t, sc){
+  const [c0, c1, c2] = sc.cues;
+  label('呪霊', ...A('enemy'), 38, '#c9a0ff');
+  if (t < c1) {
+    if (t > c0 + 0.6) label('ひょい', ...A('enemyTop'), 40, C.white, prog(t, c0 + 0.6, 0.2));
+    label('遅い…', ...A('hero'), 40, '#b9b5c4', prog(t, c0 + 0.3, 0.3));
+  } else label('雷', ...A('hero'), 48, C.gold, prog(t, c1 + 0.1, 0.3));
+  if (t >= c2) {
+    const k = prog(t, c2 + 0.25, 0.1);
+    if (k > 0 && t < c2 + 0.45) { ctx.fillStyle = 'rgba(255,240,180,0.55)'; ctx.fillRect(0, 0, W, H); }
+    stamp('必中', ...A('enemyTop'), 64, prog(t, c2 + 0.3, 1), C.gold, -0.1);
+  }
+}
+
+function scene5(t, sc){
+  const [c0, c1, c2] = sc.cues;
+  label('相手の領域', ...A('edome'), 34, '#c9a0ff');
+  label(t < c1 ? '自分の領域' : '閉じない領域', ...A('mydom'), 36, t < c1 ? C.cyan : C.gold);
+  if (t < c1) {
+    const k = prog(t, c0 + 0.4, 0.3);
+    label('押し合い', 540, A('clash')[1], 52, C.white, k);
+  }
+  if (t >= c2) stamp('崩壊', ...A('edome'), 70, prog(t, c2 + 0.5, 1), C.red, -0.08);
+}
+
+function scene6(t, sc){
+  const [c0, c1, c2] = sc.cues;
+  label('呪霊', ...A('enemy'), 38, '#c9a0ff');
+  if (t < c2 + 0.3) label('拘束の術式', ...A('bind'), 36, '#c9a0ff', prog(t, c0 + 0.3, 0.3));
+  if (t >= c1) label('天の逆鉾', ...A('spear'), 40, C.gold, prog(t, c1 + 0.3, 0.3));
+  if (t >= c2) {
+    const k = prog(t, c2 + 0.35, 0.08);
+    if (k > 0 && t < c2 + 0.5) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(0, 0, W, H); }
+    stamp('強制解除', 540, A('hero')[1] - 40, 64, prog(t, c2 + 0.4, 1), C.gold, -0.06);
+  }
+}
+
+function scene7(t, sc){
+  const [c0, c1, c2, c3] = sc.cues;
+  if (t >= c3) {
+    const k = prog(t, c3, 1);
+    stamp('最強の呪術師', 540, 1120, 86, k, C.gold, -0.05);
+  }
+}
+
+const SCENES = [scene0, scene1, scene2, scene3, scene4, scene5, scene6, scene7];
+
+// 画面揺れ（スタンプなどの衝撃）
+function shakeAt(t){
+  const hits = window.TIMELINE.hits || [];
+  let s = 0;
+  for (const h of hits) { const d = t - h.t; if (d >= 0 && d < 0.3) s = Math.max(s, (1 - d / 0.3) * h.amp); }
+  return s;
+}
+
+function renderAt(t){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  background(t);
+  const sh = shakeAt(t);
+  if (sh) ctx.translate(Math.sin(t * 90) * sh, Math.cos(t * 70) * sh);
+  const sc = SCN.find(s => t >= s.t0 && t < s.t1) || SCN[SCN.length - 1];
+  // シーン本体（3D＋文字、フェードイン）
+  ctx.save();
+  ctx.globalAlpha = clamp((t - sc.t0) / 0.2);
+  if (window.render3D) ctx.drawImage(window.render3D(t, sc), 0, 0);
+  SCENES[sc.id](t, sc);
+  ctx.restore();
+  problemChip(t, sc);
+  ruleBoard(t);
+  header(t);
+  captions(t);
+  // 終わりの暗転
+  const fo = prog(t, DURATION - 0.8, 0.8);
+  if (fo > 0) { ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = `rgba(0,0,0,${fo})`; ctx.fillRect(0, 0, W, H); }
+}
+window.renderAt = renderAt;
+
+// 効果音のタイミング（書き出しスクリプトが音を作るのに使う）
+(function sfx(){
+  const cue = (s, i) => SCN[s].cues[i];
+  const ev = [];
+  SCN.forEach(s => ev.push({ t: s.t0, type: 'whoosh' }));
+  ev.push({ t: cue(0,0) + 0.2, type: 'sparkle' });
+  ev.push({ t: cue(0,1) + 0.2, type: 'stamp' });
+  ev.push({ t: cue(1,0) + 0.3, type: 'whoosh' }); ev.push({ t: cue(1,0) + 0.55, type: 'boom' });
+  ev.push({ t: cue(1,1), type: 'sparkle' });
+  ev.push({ t: cue(1,2) + 0.6, type: 'ding' });
+  ev.push({ t: cue(2,0) + 0.1, type: 'slash' });
+  ev.push({ t: cue(2,1), type: 'sparkle' });
+  ev.push({ t: cue(3,0) + 0.1, type: 'x' });
+  ev.push({ t: cue(3,1) + 0.1, type: 'boom' });
+  ev.push({ t: cue(3,2), type: 'sparkle' });
+  ev.push({ t: cue(4,0) + 0.6, type: 'whoosh' });
+  for (let i = 0; i < 4; i++) ev.push({ t: cue(4,1) + 0.1 + i * 0.25, type: 'slash' });
+  ev.push({ t: cue(4,2) + 0.25, type: 'boom' });
+  ev.push({ t: cue(4,2) + 0.3, type: 'stamp' });
+  ev.push({ t: cue(5,0) + 0.3, type: 'buzz' });
+  ev.push({ t: cue(5,1) + 0.1, type: 'boom' });
+  ev.push({ t: cue(5,2) + 0.5, type: 'stamp' });
+  ev.push({ t: cue(6,0) + 0.2, type: 'buzz' });
+  ev.push({ t: cue(6,1) + 0.1, type: 'sparkle' });
+  ev.push({ t: cue(6,2) + 0.3, type: 'slash' }); ev.push({ t: cue(6,2) + 0.4, type: 'stamp' });
+  ev.push({ t: cue(7,2) + 0.1, type: 'fanfare' });
+  ev.push({ t: cue(7,3), type: 'boom' });
+  RULES.forEach(r => ev.push({ t: cue(...r.at), type: 'ding' }));
+  window.TIMELINE.sfx = ev.sort((a, b) => a.t - b.t);
+  window.TIMELINE.hits = ev.filter(e => e.type === 'stamp' || e.type === 'boom' || e.type === 'buzz')
+    .map(e => ({ t: e.t, amp: e.type === 'boom' ? 14 : 9 }));
+})();
+
+// ---------- プレビュー再生 ----------
+const ALLTEXT = SCRIPT.flatMap(s => [...s.lines, s.problem || '']).join('') + RULES.map(r => r.text).join('') +
+  '五条より強い最強の呪術師の作り方スペック対策問題呪霊被弾無下限止まる∞脳の負荷オーバーヒート六眼呪力の消費里香ガス欠…ひょい遅い雷必中相手の領域自分閉じない押し合い崩壊拘束の術式天の逆鉾強制解除0123456789%/ ';
+window.fontsReady = Promise.all([
+  document.fonts.load(`900 60px 'Noto Sans JP'`, ALLTEXT),
+  document.fonts.load(`400 60px 'Dela Gothic One'`, ALLTEXT),
+]).then(() => document.fonts.ready);
+
+let playing = false, start = 0, cur = 0;
+const seek = document.getElementById('seek'), tm = document.getElementById('tm');
+function frame(now){
+  if (playing) { cur = (now - start) / 1000; if (cur > DURATION) { cur = 0; start = now; } }
+  renderAt(cur);
+  seek.value = cur / DURATION * 1000; tm.textContent = cur.toFixed(1) + ' / ' + DURATION.toFixed(1) + 's';
+  requestAnimationFrame(frame);
+}
+document.getElementById('play').onclick = () => { playing = !playing; start = performance.now() - cur * 1000; };
+seek.oninput = () => { cur = seek.value / 1000 * DURATION; start = performance.now() - cur * 1000; };
+window.fontsReady.then(() => { if (!window.EXPORT) requestAnimationFrame(frame); });
+</script>
+<script type="module" src="scene3d.js">
+</script>
+</body>
+</html>
