@@ -26,7 +26,7 @@ STYLE_NAME = "ノーマル"
 FALLBACK_SPEAKER_ID = 13      # 青山龍星 ノーマル
 RATE = 48000                  # 動画編集向けに 48kHz
 TOTAL_SEC = 59.0
-MAX_SPEED = 1.6               # これ以上は速くしない(聞き取れなくなるので)
+SPEED = 1.5                   # 全部のセリフをこの速さで読む(場面ごとに変えない)
 LEAD = 0.10                   # 場面の頭から声が出るまでの間
 TAIL = 0.25                   # 次の場面(締め切り)までに残す余白
 
@@ -109,19 +109,9 @@ def synth(text, speaker, speed):
 
 
 def fit(text, speaker, limit_sec):
-    """締め切りに収まるように、必要なら少しだけ速くする"""
-    samples = synth(text, speaker, 1.0)
-    length = len(samples) / RATE
-    speed = 1.0
-    for _ in range(4):
-        if length <= limit_sec:
-            break
-        speed = min(MAX_SPEED, speed * (length / limit_sec) * 1.02)
-        samples = synth(text, speaker, speed)
-        length = len(samples) / RATE
-        if speed >= MAX_SPEED:
-            break
-    return samples, speed, length
+    """全部同じ速さ(SPEED)で読む。時間に収まらなくても速さは変えない"""
+    samples = synth(text, speaker, SPEED)
+    return samples, SPEED, len(samples) / RATE
 
 
 def write_wav(path, samples):
@@ -151,9 +141,9 @@ def main():
 
     full = [0] * int(TOTAL_SEC * RATE)
     report = []
+    prev_end = 0.0
     for num, s0, s1, lines in SCENES:
         scene = [0] * int(round((s1 - s0) * RATE))
-        prev_end = 0.0
         for start, deadline, text in lines:
             # 前のセリフが長引いたら、重ならないようにその後ろから始める
             begin = max(start + LEAD, prev_end + 0.08)
@@ -163,6 +153,9 @@ def main():
             warn = "  ※締め切り超え!" if end > deadline else ""
             report.append("場面%d  %5.2f〜%5.2f秒 (速さ x%.2f)%s  %s" % (num, begin, end, speed, warn, text))
             print(report[-1])
+            need = int(round((end - s0) * RATE))
+            if need > len(scene):
+                scene.extend([0] * (need - len(scene)))
             place(scene, samples, begin - s0)
             place(full, samples, begin)
         write_wav(os.path.join(OUT, "scene%02d.wav" % num), scene)
