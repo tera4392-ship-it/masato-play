@@ -1,7 +1,7 @@
 """死滅回游ショートの書き出し。
 使い方:
   python render.py snap 3.2 10 25   # 指定秒の静止画を out/snap_*.png に保存
-  python narrate.py 6 1.05          # 先にナレーションを作ると、映像がその長さに合わせて組み直される
+  python narrate.py 5 1.2           # 先にナレーションを作ると、映像がその長さに合わせて組み直される
   python render.py                  # out/shimetsu.mp4 (1080x1920, 30fps, 効果音+BGM) と字幕 out/shimetsu.srt を書き出す
 """
 import base64, functools, http.server, json, os, subprocess, sys, threading, wave

@@ -35,11 +35,12 @@
 npm pack @3sln/donki-lle-voice-multi @3sln/donki-lle-voice-multi-2 @3sln/donki-lle-voice-multi-3
 # → 各 c/*.js（base64）を voice.js の files 定義どおりに結合して onnx 等に戻し、SUPERTONIC_DIR に置く
 pip install sherpa-onnx soundfile
-SUPERTONIC_DIR=/path/to/model python narrate.py 6 1.05   # 声の番号(5〜9が男性) と 速さ
+SUPERTONIC_DIR=/path/to/model python narrate.py 5 1.2    # 声の番号(5〜9が男性) と 速さ
 python render.py
 ```
 
-- 声は 6 番（いちばん低い男性ボイス）、速さ 1.05
+- 声は 5 番（明るめの男性ボイス）、速さ 1.2。前の低い声に戻すなら `narrate.py 6 1.05`
+- 字幕の間は `index.html` の `GAP`、場面の切り替えの間は `t += 0.12` で調整（短いほどテンポが速い）
 - 読み間違え対策で、結界・術式・剥奪・羂索などは `narrate.py` の `YOMI_TTS` でひらがなにして渡している（画面の字幕は漢字のまま）
 - `out/narration.wav` … 声だけのトラック（CapCutで差し替えたいとき用）
 - モデルのライセンスは Supertonic（OpenRAIL-M 系）に従う

@@ -55,8 +55,8 @@ def trim(w, sr, thr=0.012, pad=0.04):
 
 
 def main():
-    sid = int(sys.argv[1]) if len(sys.argv) > 1 else 6
-    speed = float(sys.argv[2]) if len(sys.argv) > 2 else 1.15
+    sid = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+    speed = float(sys.argv[2]) if len(sys.argv) > 2 else 1.2
     os.makedirs(VOICE_DIR, exist_ok=True)
     srv = render.serve()
     with sync_playwright() as p:
@@ -71,7 +71,7 @@ def main():
         w = trim(np.array(a.samples, dtype=np.float32), a.sample_rate)
         w = w / (np.abs(w).max() + 1e-9) * 0.9
         sf.write(os.path.join(VOICE_DIR, f"{i:02}.wav"), w, a.sample_rate)
-        durs.append(round(len(w) / a.sample_rate + 0.1, 3))
+        durs.append(round(len(w) / a.sample_rate + 0.05, 3))
         lines.append(tts_text(c["text"]))
         print(f"{i:02} {durs[-1]:.2f}s {lines[-1]}")
     json.dump({"sid": sid, "speed": speed, "durs": durs, "lines": lines},
