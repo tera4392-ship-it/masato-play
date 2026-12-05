@@ -116,11 +116,24 @@ def build_audio(tl, path):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(data.tobytes())
 
 
-def srt(caps, path):
+# CapCutの読み上げで読み間違えやすい語をひらがなに直す
+YOMI = [("死滅回游", "しめつかいゆう"), ("羂索", "けんじゃく"), ("式神", "しきがみ"), ("術師", "じゅつし"),
+        ("19日間", "じゅうくにちかん、"), ("19日", "じゅうくにち"), ("1000人", "せんにん"), ("10個", "じゅっこ"), ("100点", "ひゃくてん"),
+        ("5点", "ごてん"), ("1点", "いってん"), ("1つ", "ひとつ")]
+
+
+def yomi(text):
+    for a, b in YOMI:
+        text = text.replace(a, b)
+    return text.replace(" ", "、")
+
+
+def srt(caps, path, conv=None):
     f = lambda s: f"{int(s//3600):02}:{int(s%3600//60):02}:{int(s%60):02},{int(s*1000%1000):03}"
     with open(path, "w", encoding="utf-8") as o:
         for i, c in enumerate(caps, 1):
             txt = c["text"].replace("【", "").replace("】", "")
+            if conv: txt = conv(txt.replace("\n", "、"))
             o.write(f"{i}\n{f(c['t0'])} --> {f(c['t1'])}\n{txt}\n\n")
 
 
@@ -135,6 +148,10 @@ def main():
             print("duration", tl["DURATION"]); return
         wav = os.path.join(OUT, "audio.wav"); build_audio(tl, wav)
         srt(tl["CAPS"], os.path.join(OUT, "shimetsu.srt"))
+        srt(tl["CAPS"], os.path.join(OUT, "yomiage.srt"), yomi)
+        with open(os.path.join(OUT, "yomiage.txt"), "w", encoding="utf-8") as o:
+            for c in tl["CAPS"]:
+                o.write(f"{c['t0']:5.1f}秒  {yomi(c['text'].replace('【', '').replace('】', '').replace(chr(10), '、'))}\n")
         mp4 = os.path.join(OUT, "shimetsu.mp4")
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg",
                                "-i", "-", "-i", wav, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "medium",
