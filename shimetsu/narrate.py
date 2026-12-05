@@ -24,7 +24,7 @@ VOICE_DIR = os.path.join(render.OUT, "voice")
 # TTSが読み間違えやすい語はひらがなで渡す（字幕の表示はそのまま）
 YOMI_TTS = render.YOMI + [
     ("結界", "けっかい"), ("術式", "じゅつしき"), ("剥奪", "はくだつ"), ("宣誓", "せんせい"),
-    ("黒幕", "くろまく"), ("却下", "きゃっか"), ("一般人", "いっぱんじん"), ("窓口", "まどぐち"),
+    ("黒幕", "くろまく"), ("却下", "きゃっか"), ("一般人", "いっぱんじん"), ("窓口", "まどぐち"), ("即アウト", "そくアウト"),
 ]
 
 
@@ -33,7 +33,9 @@ def tts_text(text):
     for a, b in YOMI_TTS:
         text = text.replace(a, b)
     text = text.replace(" ", "、")
-    return text if text.endswith(("。", "？", "！")) else text + "。"
+    while "、、" in text: text = text.replace("、、", "、")
+    if text.endswith("ても"): return text + "、"      # 次の行に続く文は下げずに止める
+    return text if text.endswith(("。", "？", "！", "…")) else text + "。"
 
 
 def load_tts():

@@ -37,35 +37,36 @@ const LATIN = "'Dela Gothic One', sans-serif";       // 英字スタンプ用
 // 【】で囲んだ部分は金色で強調。\n で改行。
 const SCRIPT = [
   { scene: 0, lines: [
-    '結界に人を閉じ込めると',
-    'それはもう立派な【デスゲーム】です' ]},
+    '【黒幕】を倒しても',
+    '絶対に【終わらない】',
+    '最悪のデスゲームの作り方' ]},
   { scene: 1, lines: [
-    'まず【1000人】の術式を目覚めさせて',
-    '日本中に結界を【10個】張ります' ]},
+    'まず【1000人】の術式を目覚めさせる',
+    '日本中に結界を【10個】' ]},
   { scene: 2, problem: '誰も家から出てこない', lines: [
-    'でもこれだと みんな怖がって\n家から出てこない',
-    'そこで【19日以内】に結界で\n参加を宣誓しないと術式を剥奪',
-    'つまり 【死にます】' ]},
+    'でもこれだと\nみんな家から出てこない',
+    'そこで【19日以内】に\n参加を宣誓しないと…',
+    '術式を剥奪。【即アウト】' ]},
   { scene: 3, problem: '参加だけして隠れる', lines: [
-    'でもそれだと 参加だけして\n隠れるやつもいる',
-    'だから【19日間】点が動かなかったら剥奪',
+    'でも 参加だけして\n隠れるやつもいる',
+    'だから【19日間】\n点が動かなかったら…',
     'また剥奪' ]},
   { scene: 4, problem: '戦う理由がない', lines: [
-    'でもそれだと 戦う理由がありません',
-    'そこで 相手を殺せば点が入る',
+    'でも 戦う理由がない',
+    '相手を倒せば【点】が入る',
     '術師は【5点】 一般人は【1点】' ]},
   { scene: 5, problem: '外から助けが来る', lines: [
-    '外から助けに来る人がいたら',
+    '外から助けが来たら？',
     '結界に入った瞬間\nその人も【プレイヤー】' ]},
   { scene: 6, problem: 'ルールに不満が出る', lines: [
-    'でもそれだと ルールに不満が出ます',
-    'そこで【100点】払えば\n新しいルールを1つ追加できる',
-    'ただし ゲームを終わらせるルールは【却下】' ]},
+    'ルールに不満が出たら？',
+    '【100点】で\nルールを1つ追加できる',
+    'ただし 終わらせるルールは【却下】' ]},
   { scene: 7, problem: '黒幕を倒されたら止まる', lines: [
-    '最後に 黒幕を倒されたら止まる問題',
-    '運営は羂索本人じゃなく\n【プログラム】にして',
+    '最後に 黒幕が倒されたら？',
+    '運営は羂索じゃなく\n【プログラム】に',
     '窓口は式神の【コガネ】',
-    '黒幕を倒しても ゲームは終わらない' ]},
+    'だから黒幕を倒しても【終わらない】' ]},
   { scene: 8, lines: [
     'おめでとうございます',
     '逃げても 隠れても 助けに来ても\n【終われない】',
@@ -101,7 +102,7 @@ window.TIMELINE = { DURATION, CAPS, SCN };
 const RULES = [
   { at: [2, 1], text: '19日以内に宣誓しないと術式剥奪' },
   { at: [3, 1], text: '19日 得点が動かなければ剥奪' },
-  { at: [4, 2], text: '殺せば得点 術師5点・一般人1点' },
+  { at: [4, 2], text: '倒せば得点 術師5点・一般人1点' },
   { at: [5, 1], text: '結界に入った者は即プレイヤー' },
   { at: [6, 1], text: '100点で新ルール追加（終了は却下）' },
   { at: [7, 2], text: '運営はプログラム 窓口はコガネ' },
@@ -279,7 +280,7 @@ function background(t){
 }
 
 function header(t){
-  const a = clamp((t - SCN[0].cues[1] - 0.6) / 0.4);
+  const a = clamp((t - SCN[1].t0) / 0.4);
   if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a;
   font(50, DELA); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -367,23 +368,53 @@ function ruleBoard(t){
 // ============================================================
 const STAGE_Y = 980; // ステージの地面の高さ
 
+function drawBoss(x, y, s, alpha){
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.scale(s, s);
+  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 200);
+  g.addColorStop(0, 'rgba(120,0,30,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 200, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.strokeStyle = '#5a0a18'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-110, 130); ctx.quadraticCurveTo(-120, -60, -50, -120); ctx.quadraticCurveTo(0, -170, 50, -120);
+  ctx.quadraticCurveTo(120, -60, 110, 130); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(-22, -70, 7, 0, 7); ctx.arc(22, -70, 7, 0, 7); ctx.fill();
+  font(40); ctx.fillStyle = C.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('黒幕', 0, 175);
+  ctx.restore();
+}
+
+// 冒頭フック：黒幕を倒しても、結界は動き続ける
 function scene0(t, sc){
-  const [c0, c1] = sc.cues;
-  const r = rand(3);
-  const ppl = Array.from({ length: 22 }, () => [300 + r() * 480, STAGE_Y - 20 + r() * 120, r()]);
-  ppl.sort((a, b) => a[1] - b[1]);
-  const close = eInOut(prog(t, c0 + 0.6, 0.7));
-  const hit = t > c0 + 1.3;
-  ppl.forEach(([x, y, q]) => {
-    const jitter = hit ? Math.sin(t * 30 + q * 10) * 2 : 0;
-    person(x + jitter, y, 0.9, hit ? '#ffb3b3' : C.white);
-  });
-  // 上から降りてくる結界
-  const domeY = lerp(-300, STAGE_Y + 140, close);
-  dome(540, domeY, 400, 1, { squash: 1.05 });
-  // 地面
-  ctx.fillStyle = '#ff2a3d55'; ctx.fillRect(100, STAGE_Y + 140, 880, 4);
-  stamp('DEATH GAME', 540, 1170, 80, prog(t, c1 + 0.5, 1), C.red, -0.08, LATIN);
+  const [c0, c1, c2] = sc.cues;
+  const domesX = [240, 540, 840], dy = 1180;
+  // 結界は最初からずっと動いている
+  domesX.forEach((x, i) => dome(x, dy, 120, 1, { grid: false, lw: 3, blur: 18 + 10 * Math.sin(t * 6 + i) }));
+  // 黒幕を斬る
+  const slashT = c0 + 0.45;
+  const sl = prog(t, slashT, 0.18);
+  const gone = prog(t, slashT + 0.2, 0.5);
+  drawBoss(540 + (gone > 0 ? Math.sin(t * 60) * 6 * (1 - gone) : 0), 800, 1.15, 1 - gone);
+  if (sl > 0 && sl < 1 || (t > slashT && t < slashT + 0.5)) {
+    ctx.save(); ctx.strokeStyle = C.white; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.shadowColor = '#fff'; ctx.shadowBlur = 30; ctx.globalAlpha = clamp(1 - prog(t, slashT + 0.2, 0.3));
+    ctx.beginPath(); ctx.moveTo(330, 560); ctx.lineTo(lerp(330, 760, sl), lerp(560, 1010, sl)); ctx.stroke(); ctx.restore();
+  }
+  // 黒幕がいなくても糸（指令）は流れ続ける
+  if (t > c1 && t < c2) {
+    const pulse = (t * 1.4) % 1;
+    domesX.forEach(x => {
+      ctx.save(); ctx.strokeStyle = C.red; ctx.globalAlpha = 0.7; ctx.lineWidth = 3; ctx.setLineDash([10, 10]); ctx.lineDashOffset = -t * 60;
+      ctx.beginPath(); ctx.moveTo(540, 900); ctx.lineTo(x, dy - 120); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.fillStyle = C.red;
+      ctx.beginPath(); ctx.arc(lerp(540, x, pulse), lerp(900, dy - 120, pulse), 8, 0, 7); ctx.fill(); ctx.restore();
+    });
+    ctx.save(); ctx.globalAlpha = prog(t, c1, 0.3); font(36); ctx.fillStyle = C.green; ctx.textAlign = 'center';
+    ctx.fillText(Math.floor(t * 2) % 2 ? '● GAME 続行中' : '○ GAME 続行中', 540, 900); ctx.restore();
+  }
+  if (t < c2) stamp('終わらない', 540, 720, 92, prog(t, c1 + 0.15, 1), C.red, -0.07);
+  if (t > c2) {
+    ctx.save(); ctx.fillStyle = `rgba(0,0,0,${0.6 * prog(t, c2, 0.3)})`; ctx.fillRect(0, 480, W, 760); ctx.restore();
+    stamp('DEATH GAME', 540, 860, 96, prog(t, c2 + 0.1, 1), C.red, -0.06, LATIN);
+  }
 }
 
 function scene1(t, sc){
@@ -403,8 +434,8 @@ function scene1(t, sc){
 function scene2(t, sc){
   const [c0, c1, c2] = sc.cues;
   const hx = [230, 540, 850];
-  const walk = eInOut(prog(t, c1 + 0.6, 1.6));
-  const fear = t < c1 + 0.6;
+  const walk = eInOut(prog(t, c1 + 0.4, 1.0));
+  const fear = t < c1 + 0.4;
   // 右奥の結界（対策後）
   const domeA = prog(t, c1, 0.4);
   hx.forEach((x, i) => {
@@ -439,7 +470,7 @@ function scene2(t, sc){
     font(84, DELA); ctx.fillStyle = days <= 3 ? C.red : C.gold; ctx.fillText(`${days}日`, 880, 680);
     ctx.restore();
   }
-  stamp('剥奪＝死', 850, 820, 64, prog(t, c2 + 0.1, 1), C.red, 0.1);
+  stamp('即アウト', 850, 820, 64, prog(t, c2 + 0.1, 1), C.red, 0.1);
 }
 
 function scene3(t, sc){
@@ -721,8 +752,9 @@ window.renderAt = renderAt;
   const cue = (s, i) => SCN[s].cues[i];
   const ev = [];
   SCN.forEach(s => ev.push({ t: s.t0, type: 'whoosh' }));
-  ev.push({ t: cue(0,0) + 1.3, type: 'boom' });
-  ev.push({ t: cue(0,1) + 0.5, type: 'stamp' });
+  ev.push({ t: cue(0,0) + 0.45, type: 'slash' });
+  ev.push({ t: cue(0,1) + 0.15, type: 'boom' });
+  ev.push({ t: cue(0,2) + 0.1, type: 'stamp' });
   ev.push({ t: cue(1,0) + 0.2, type: 'sparkle' });
   for (let i = 0; i < 10; i++) ev.push({ t: cue(1,1) + 0.1 + i * 0.15, type: 'pop' });
   ev.push({ t: cue(2,2) + 0.1, type: 'stamp' });
@@ -748,7 +780,7 @@ window.renderAt = renderAt;
 
 // ---------- プレビュー再生 ----------
 const ALLTEXT = SCRIPT.flatMap(s => [...s.lines, s.problem || '']).join('') + RULES.map(r => r.text).join('') +
-  '死滅回游の作り方総則ルールブック覚醒者人結界個宣誓の期限日剥奪＝死得点の変動なし残りまた点?+術師一般人外中救助プレイヤー強制参加ルール追加申請「このルールおかしくない？」100点を消費＋新しいゲームを終わらせる却下黒幕運営プログラム●稼働中窓口：式神コガネ止まらない逃げても隠れても助けに来ても完成対策問題DEATHGAMECONGRATULATIONS0123456789/ ';
+  '死滅回游の作り方総則ルールブック覚醒者人結界個宣誓の期限日剥奪＝死得点の変動なし即アウト続行中GAME○残りまた点?+術師一般人外中救助プレイヤー強制参加ルール追加申請「このルールおかしくない？」100点を消費＋新しいゲームを終わらせる却下黒幕運営プログラム●稼働中窓口：式神コガネ止まらない逃げても隠れても助けに来ても完成対策問題DEATHGAMECONGRATULATIONS0123456789/ ';
 window.fontsReady = Promise.all([
   document.fonts.load(`900 60px 'Noto Sans JP'`, ALLTEXT),
   document.fonts.load(`400 60px 'Dela Gothic One'`, ALLTEXT),
