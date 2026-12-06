@@ -428,9 +428,9 @@ function tojiFace(mask = false) {
     const x = mask ? { fillRect: (a, b, c, d) => x0.fillRect(a, b, c, d), set fillStyle(c) { x0.fillStyle = DARK.has(c) ? '#000000' : '#2e221a'; } } : x0;
     dot(x, SKN, 0, 0, 32, 32);                                   // 顔は上から下まで同じ肌色
     dot(x, HR, 0, 0, 32, 9); for (let i = 1; i < 32; i += 4) dot(x, HR2, i, 1 + (i % 3), 2, 2);
-    dot(x, HR, 0, 0, 3, 24); dot(x, HR, 29, 0, 3, 24);
+    dot(x, HR, 0, 0, 2, 12); dot(x, HR, 30, 0, 2, 12); // 端の髪は短く(もみあげにしない)
     // 前髪: 長く、先がとがって垂れる束(額が見える)
-    const strands = [[3, 3, 24], [7, 3, 20], [10, 3, 23], [13, 2, 18], [16, 3, 22], [19, 2, 18], [22, 3, 23], [25, 3, 20], [28, 3, 24], [5, 2, 16]];
+    const strands = [[4, 3, 15], [7, 3, 20], [10, 3, 23], [13, 2, 18], [16, 3, 22], [19, 2, 18], [22, 3, 23], [25, 3, 20], [27, 3, 15], [5, 2, 14]];
     strands.forEach(([cx, w, tip]) => { for (let j = 8; j < tip; j++) { const k = (tip - j) / (tip - 8); const ww = Math.max(1, Math.round(w * (0.35 + 0.65 * k))); dot(x, HR, cx - Math.floor(ww / 2), j, ww, 1); } });
     // 眉(目の少し上・髪にかかる)
     dot(x, '#1a1420', 4, 17, 8, 1); dot(x, '#1a1420', 20, 17, 8, 1);
