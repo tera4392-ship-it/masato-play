@@ -426,21 +426,21 @@ function tojiFace() {
     const SKN = '#efc2a2', SK_D = '#d6a384', HR = '#0a0a14', HR2 = '#141424', LID = '#06040a';
     dot(x, SKN, 0, 0, 32, 32);                                   // 顔は上から下まで同じ肌色
     dot(x, HR, 0, 0, 32, 9); for (let i = 1; i < 32; i += 4) dot(x, HR2, i, 1 + (i % 3), 2, 2);
-    dot(x, HR, 0, 0, 3, 22); dot(x, HR, 29, 0, 3, 22);
+    dot(x, HR, 0, 0, 3, 24); dot(x, HR, 29, 0, 3, 24);
     // 前髪: 長く、先がとがって垂れる束(額が見える)
-    const strands = [[3, 3, 22], [7, 3, 18], [10, 3, 21], [13, 2, 16], [16, 3, 20], [19, 2, 16], [22, 3, 21], [25, 3, 18], [28, 3, 22], [5, 2, 14]];
+    const strands = [[3, 3, 24], [7, 3, 20], [10, 3, 23], [13, 2, 18], [16, 3, 22], [19, 2, 18], [22, 3, 23], [25, 3, 20], [28, 3, 24], [5, 2, 16]];
     strands.forEach(([cx, w, tip]) => { for (let j = 8; j < tip; j++) { const k = (tip - j) / (tip - 8); const ww = Math.max(1, Math.round(w * (0.35 + 0.65 * k))); dot(x, HR, cx - Math.floor(ww / 2), j, ww, 1); } });
     // 眉(目の少し上・髪にかかる)
-    dot(x, '#1a1420', 4, 15, 8, 1); dot(x, '#1a1420', 20, 15, 8, 1);
+    dot(x, '#1a1420', 4, 17, 8, 1); dot(x, '#1a1420', 20, 17, 8, 1);
     // 目: 細く鋭いアーモンド形(位置を下げた)
     for (const [ex, sd] of [[5, 1], [18, -1]]) {
-      dot(x, SK_D, ex, 17, 9, 1);                                   // まぶたのくぼみ
-      dot(x, LID, ex, 18, 9, 1); dot(x, LID, ex + (sd > 0 ? -1 : 9), 19, 1, 1); dot(x, LID, ex + (sd > 0 ? 1 : 6), 17, 2, 1);
-      dot(x, '#f4eef0', ex + 1, 19, 7, 1); dot(x, '#e4dce0', ex + 2, 20, 5, 1);
-      dot(x, '#0c0a12', ex + 3, 19, 3, 2); dot(x, '#ffffff', ex + 3, 19, 1, 1);
-      dot(x, '#c9967a', ex + 2, 21, 5, 1);
+      dot(x, SK_D, ex, 19, 9, 1);                                   // まぶたのくぼみ
+      dot(x, LID, ex, 20, 9, 1); dot(x, LID, ex + (sd > 0 ? -1 : 9), 21, 1, 1); dot(x, LID, ex + (sd > 0 ? 1 : 6), 19, 2, 1);
+      dot(x, '#f4eef0', ex + 1, 21, 7, 1); dot(x, '#e4dce0', ex + 2, 22, 5, 1);
+      dot(x, '#0c0a12', ex + 3, 21, 3, 2); dot(x, '#ffffff', ex + 3, 21, 1, 1);
+      dot(x, '#c9967a', ex + 2, 23, 5, 1);
     }
-    dot(x, SK_D, 15, 20, 2, 4); dot(x, '#c9967a', 14, 24, 4, 1);     // 鼻(小さな影)
+    dot(x, SK_D, 15, 22, 2, 4); dot(x, '#c9967a', 14, 26, 4, 1);     // 鼻(小さな影)
   });
 }
 export function makeToji(scene) {
