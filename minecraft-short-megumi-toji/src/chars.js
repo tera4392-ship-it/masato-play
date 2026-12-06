@@ -443,6 +443,8 @@ function tojiFace(mask = false) {
       dot(x, '#c9967a', ex + 2, 23, 5, 1);
     }
     // (鼻は描かない)
+    // 口元の傷(右の口角から下へ。口は描かない)
+    dot(x, '#b85c58', 20, 27, 1, 4); dot(x, '#d88a84', 21, 28, 1, 2); dot(x, '#b85c58', 19, 28, 3, 1); dot(x, '#b85c58', 19, 30, 3, 1);
   });
 }
 export function makeToji(scene) {
