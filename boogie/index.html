@@ -36,8 +36,6 @@ const LINES = [
   { t: 8.35, en: 'Watch out!', ja: '危ない！', scene: 2 },
   { t: 9.75, en: 'Wait...\nwhy am I driving?!', ja: '待って…なんで運転してんの？！', scene: 2 },
 ];
-const SCENES = [{ t0: 0, t1: 3 }, { t0: 3, t1: 8 }, { t0: 8, t1: 12 }];
-const DURATION = 12;
 // 手を叩く瞬間
 const CLAPS = [0.35, 4.0, 5.0, 6.0, 9.0];
 const DEF_DUR = [2.2, 1.6, 1.7, 1.0, 2.0];
@@ -46,6 +44,11 @@ const CAPS = LINES.map((l, i) => {
   return { t0: l.t, t1: l.t + d + 0.25, text: l.en.replace(/\n/g, ' '), en: l.en, ja: l.ja, scene: l.scene, idx: i };
 });
 CAPS.forEach((c, i) => { if (CAPS[i + 1]) c.t1 = Math.min(c.t1, CAPS[i + 1].t0); });
+// 最後のセリフを言い終わったら少しだけ置いて終わる
+const LAST = CAPS[CAPS.length - 1];
+const DURATION = Math.round((LAST.t0 + (window.CAP_DURS ? window.CAP_DURS[LAST.idx] : DEF_DUR[LAST.idx]) + 0.3) * 30) / 30;
+LAST.t1 = DURATION;
+const SCENES = [{ t0: 0, t1: 3 }, { t0: 3, t1: 8 }, { t0: 8, t1: DURATION }];
 const SFX = [
   ...CLAPS.map(t => ({ t, type: 'clap' })),
   ...CLAPS.map(t => ({ t: t + 0.03, type: 'swap' })),
@@ -432,7 +435,7 @@ let playing = false, start = 0, cur = 0;
 const seek = document.getElementById('seek'), tm = document.getElementById('tm');
 function frame(now){
   if (playing) { cur = (now - start) / 1000; if (cur > DURATION) { cur = 0; start = now; } }
-  renderAt(cur); seek.value = cur / DURATION * 1000; tm.textContent = cur.toFixed(1) + ' / ' + DURATION + 's';
+  renderAt(cur); seek.value = cur / DURATION * 1000; tm.textContent = cur.toFixed(1) + ' / ' + DURATION.toFixed(1) + 's';
   requestAnimationFrame(frame);
 }
 document.getElementById('play').onclick = () => { playing = !playing; start = performance.now() - cur * 1000; };
