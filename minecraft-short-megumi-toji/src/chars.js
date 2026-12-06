@@ -147,7 +147,7 @@ export function makeSukuna(scene) {
   { const fm = C.head.material[4]; fm.map = sukunaFace(); fm.emissiveMap = sukunaFace(true); fm.emissive = new THREE.Color(0xffffff); fm.needsUpdate = true; }
   // 頭の上のギザギザ(参考の城壁のような毛先): 8x8の上面に、高さの違う小さな柱を並べる
   { const hm = new THREE.MeshLambertMaterial({ color: 0xa8403c, emissive: 0x2a0c0a }); C.mats.push(hm); const hm2 = new THREE.MeshLambertMaterial({ color: 0x8a2e2c, emissive: 0x200808 }); C.mats.push(hm2);
-    for (let gx = 0; gx < 8; gx++) for (let gz = 0; gz < 8; gz++) { const edge = gx === 0 || gz === 0 || gx === 7 || gz === 7; const r = Math.abs(Math.sin((gx * 12.9 + gz * 78.2) * 3.1) * 43758.5453 % 1); if (!(edge ? r > 0.28 : r > 0.55)) continue; const h = (r > 0.8 ? 1.5 : r > 0.5 ? 1.0 : 0.6) * PX;
+    for (let gx = 0; gx < 8; gx++) for (let gz = 0; gz < 8; gz++) { const edge = gx === 0 || gz === 0 || gx === 7 || gz === 7; const r = Math.abs(Math.sin((gx * 12.9 + gz * 78.2) * 3.1) * 43758.5453 % 1); if (!(edge ? r > 0.4 : r > 0.7)) continue; const h = (r > 0.8 ? 0.8 : r > 0.5 ? 0.55 : 0.35) * PX;
       const t = new THREE.Mesh(new THREE.BoxGeometry(PX * 0.98, h, PX * 0.98), r > 0.7 ? hm2 : hm); t.position.set((gx - 3.5) * PX, 4 * PX + h / 2, (gz - 3.5) * PX); C.head.add(t); } }
   return C;
 }
