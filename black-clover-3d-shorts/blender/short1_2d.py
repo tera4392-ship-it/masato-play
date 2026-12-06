@@ -95,7 +95,7 @@ def main(out):
     os.makedirs(out, exist_ok=True)
     for f in range(FRAMES):
         d = int(f * 12 / 30)                 # drawing number (12 per second)
-        ff = min(f, 119)
+        ff = min(f, 119) if f < 330 else 0       # loop tail shows the opening drawing
         pose = 0 if ff < 55 else 1
         charge = max(0.0, (ff - 55) / 60)
         img = bg(d, ff)

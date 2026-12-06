@@ -81,6 +81,8 @@ def zoom(im, k, cx=None, cy=None):
     cx = w / 2 if cx is None else cx
     cy = h / 2 if cy is None else cy
     cw, ch = w / k, h / k
+    cx = min(max(cx, cw / 2), w - cw / 2)
+    cy = min(max(cy, ch / 2), h - ch / 2)
     box = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
     return im.resize((w, h), Image.BICUBIC, box=box)
 
