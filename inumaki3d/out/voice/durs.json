@@ -1,0 +1,26 @@
+{
+ "sid": 5,
+ "speed": 1.15,
+ "durs": [
+  1.034,
+  1.649,
+  1.127,
+  1.13,
+  0.677,
+  1.571,
+  0.96,
+  1.219,
+  1.868
+ ],
+ "lines": [
+  "CLEAN UP.",
+  "...okay, I could get used to this.",
+  "STOP.",
+  "Rule one: never be late.",
+  "Rule two: hydrate.",
+  "Wait. This is chapter NINE?!",
+  "DISAPPEAR.",
+  "...that's not what I meant.",
+  "Okay. Next time I'll just say..."
+ ]
+}
