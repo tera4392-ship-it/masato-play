@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: You Have Gojo's Infinity in Real Life</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: You Have Gojo's Infinity in Real Life（3D・トゥーン調・約12秒・ループ）
+//  公園（ボールが目の前で止まる）→ 雨（傘いらず）→ 満員電車（空間が空く）→ 家（ハンバーガーが口に入らない）
+// ============================================================
+const CFG = {
+  TITLE: ["POV: You Have Gojo's", 'Infinity in Real Life'], TITLE_COLOR: '#7fd8ff', HOT: '#7fd8ff', CAP_Y: 600,
+  LINES: [
+    { t: 1.2, en: 'Wait...\nnothing can\ntouch me?!', ja: '待って…何も触れない？！' },
+    { t: 3.2, en: 'No umbrella\nneeded.', ja: '傘いらず。' },
+    { t: 4.95, en: 'Personal\nspace:\nINFINITE', ja: 'パーソナルスペース：無限' },
+    { t: 6.6, en: 'Best\nsuperpower\never.', ja: '最強の能力じゃん。' },
+    { t: 10.1, en: 'Wait...\nhow do I\neat this?!', ja: '待って…これどうやって食べるの？！' },
+  ],
+  DEF_DUR: [1.8, 1.0, 1.5, 1.1, 1.6],
+  EXTRA_TEXT: 'GRRR',
+};
+</script>
+<script src="common2d.js"></script>
+<script>
+const DURATION = Math.round((LAST_END + 0.35) * 30) / 30;
+LAST.t1 = DURATION;
+const T = {
+  throwT: 0.0, ballStop: 0.42, reach: 1.25, touch: 1.95,
+  rain: 3.0, look: 3.0, push: 4.8, relax: 6.5,
+  home: 8.0, lift: 8.15, stop: 9.1, press: 9.4, growl: 10.7,
+};
+const SCENES = [{ t0: 0, t1: T.rain }, { t0: T.rain, t1: 4.65 }, { t0: 4.65, t1: T.home }, { t0: T.home, t1: DURATION }];
+window.TIMELINE = {
+  DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })),
+  sfx: [
+    { t: 0.02, type: 'whoosh' }, { t: T.ballStop, type: 'ting' }, { t: T.ballStop, type: 'hum' }, { t: T.touch, type: 'ting' },
+    { t: T.rain - 0.1, type: 'rain' }, { t: T.rain + 0.25, type: 'splash' },
+    { t: 4.65, type: 'crowd' }, { t: T.push, type: 'push' }, { t: T.relax, type: 'sparkle' },
+    { t: T.home + 0.1, type: 'wrap' }, { t: T.stop, type: 'ting' }, { t: T.stop + 0.05, type: 'hum' }, { t: T.growl, type: 'growl' },
+  ],
+  bgm: [{ type: 'chill', t0: 0, t1: T.stop }],
+  hits: [{ t: T.ballStop, amp: 10 }, { t: T.stop, amp: 10 }, { t: T.push, amp: 6 }],
+};
+window.T = T; window.DURATION = DURATION;
+
+function background(t, id){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  if (id === 1) { g.addColorStop(0, '#6c7a89'); g.addColorStop(1, '#c9d3dc'); }
+  else if (id === 3) { g.addColorStop(0, '#ffe8cc'); g.addColorStop(1, '#ffd8a8'); }
+  else { g.addColorStop(0, '#4cb4ff'); g.addColorStop(0.6, '#d7f0ff'); g.addColorStop(1, '#f2fbff'); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function overlay(t, id){
+  const A = n => (window.ANCH && window.ANCH[n]) || [540, 960];
+  if (id === 0 && t > T.ballStop + 0.1 && t < T.reach) { const b = A('ball'); mark('?!', b[0] + 200, b[1] - 170, 120 * eBack(prog(t, T.ballStop + 0.1, 0.25)), '#e63946'); }
+  if (id === 3 && t > T.stop + 0.15) { const b = A('burger'); mark('?!', b[0] + 250, b[1] - 260, 120 * eBack(prog(t, T.stop + 0.15, 0.25)), '#e63946'); }
+  if (id === 3 && t > T.growl) { mark('GRRR...', 540, 1640 + Math.sin(t * 40) * 4, 90 * eBack(prog(t, T.growl, 0.25)), '#8d5a3b', -0.06); }
+}
+startPreview();
+</script>
+<script type="module" src="gojo.js"></script>
+</body>
+</html>

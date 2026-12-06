@@ -1,0 +1,4 @@
+out/*/audio.wav
+out/*/snap_*.png
+out/*/sheet.jpg
+__pycache__/
