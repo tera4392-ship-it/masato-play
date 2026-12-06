@@ -175,7 +175,8 @@ def bgm_phonk(dur):
         for x, g, on in ((kick, 0.6, i % 2 == 0), (snare, 0.35, i % 2 == 1)):
             if on: e = min(n, j + len(x)); out[j:e] += g * x[: e - j]
         for k in (0, 0.25):
-            h = int((s0 + k) * SR); b2 = tone(notes[(i * 2 + int(k * 4)) % 8], 0.12, 0.06, kind="sq"); e = min(n, h + len(b2)); out[h:e] += 0.07 * b2[: e - h]
+            h = int((s0 + k) * SR); b2 = tone(notes[(i * 2 + int(k * 4)) % 8], 0.12, 0.06, kind="sq"); e = min(n, h + len(b2))
+            if e > h: out[h:e] += 0.07 * b2[: e - h]
     return 0.55 * out
 
 

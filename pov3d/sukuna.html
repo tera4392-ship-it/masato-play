@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: You Have Sukuna's Powers in the Kitchen</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: You Have Sukuna's Powers in the Kitchen（3D・トゥーン調・約12秒・ループ）
+//  玉ねぎ（指を弾くと0.2秒後にみじん切り）→ パンとトマト（空中で切れる）→ 冷凍肉（強すぎて壁ごと切れる）
+//  → 壁の向こうはお隣さんのキッチン → そのまま隣の玉ねぎへ寄って冒頭に戻る
+// ============================================================
+const CFG = {
+  TITLE: ["POV: You Have Sukuna's", 'Powers in the Kitchen'], TITLE_COLOR: '#ff6b6b', HOT: '#ff6b6b', CAP_Y: 560,
+  LINES: [
+    { t: 0.3, en: 'Cooking with\nSukuna\'s powers\nis too easy.', ja: '宿儺の力で料理、簡単すぎ。' },
+    { t: 3.55, en: 'Watch\nthis.', ja: '見てて。' },
+    { t: 5.55, en: "Chef's\nkiss.", ja: '完璧。' },
+    { t: 6.75, en: 'Frozen?\nNo problem.', ja: 'カチカチ？問題なし。' },
+    { t: 9.35, en: 'Oops...\nused too much\npower.', ja: 'あ…力入れすぎた。' },
+  ],
+  DEF_DUR: [2.0, 0.7, 0.7, 1.3, 1.9],
+  EXTRA_TEXT: 'WHAT?! ?!',
+};
+</script>
+<script src="common2d.js"></script>
+<script>
+const DURATION = Math.round(Math.max(LAST_END + 0.45, 11.6) * 30) / 30;
+LAST.t1 = DURATION;
+const T = {
+  flick1: 2.45, bread: 3.95, toss: 4.4, flick2: 4.78, land: 5.3, kiss: 5.6,
+  meat: 6.65, pull: 7.95, wind: 8.15, swing: 8.45, slash: 8.55, slide: 9.0, neighbor: 9.6, dolly: DURATION - 0.95,
+};
+const SCENES = [{ t0: 0, t1: 3.5 }, { t0: 3.5, t1: T.meat }, { t0: T.meat, t1: DURATION }];
+window.TIMELINE = {
+  DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })),
+  sfx: [
+    { t: T.flick1 - 0.05, type: 'whoosh' }, { t: T.flick1 + 0.12, type: 'shing' }, { t: T.flick1 + 0.18, type: 'chop' },
+    { t: T.bread - 0.05, type: 'whoosh' }, { t: T.bread + 0.15, type: 'chop' },
+    { t: T.toss, type: 'pop' }, { t: T.flick2 + 0.12, type: 'shing' }, { t: T.flick2 + 0.15, type: 'chop' }, { t: T.land, type: 'thud' },
+    { t: T.kiss + 0.15, type: 'sparkle' },
+    { t: 6.95, type: 'thud' }, { t: T.wind, type: 'revcym' }, { t: T.slash, type: 'bigslash' }, { t: T.slash, type: 'boom' },
+    { t: T.slide, type: 'crumble' }, { t: T.neighbor, type: 'scratch' }, { t: T.dolly, type: 'whoosh' },
+  ],
+  bgm: [{ type: 'phonk', t0: 0, t1: T.slash }, { type: 'phonk', t0: T.slide + 0.4, t1: DURATION }],
+  hits: [{ t: T.slash, amp: 26 }, { t: T.slide + 0.3, amp: 8 }, { t: T.flick1 + 0.18, amp: 4 }, { t: T.flick2 + 0.15, amp: 4 }],
+};
+window.T = T; window.DURATION = DURATION;
+
+function background(t, id){ ctx.fillStyle = '#f3e9d8'; ctx.fillRect(0, 0, W, H); }
+// 斬撃（白い細い線が一瞬走る）
+function slashes(cx, cy, t, t0, n, size, seed){
+  for (let i = 0; i < n; i++) {
+    const s = t0 + i * 0.028, k = (t - s) / 0.16;
+    if (k < 0 || k > 1) continue;
+    const a = (hash(seed + i) - 0.5) * 2.6 + (i % 2 ? 0.8 : -0.6), L = size * (0.7 + hash(seed + i + 9) * 0.6);
+    const ox = (hash(seed + i + 3) - 0.5) * size * 0.5, oy = (hash(seed + i + 5) - 0.5) * size * 0.5;
+    const dx = Math.cos(a) * L, dy = Math.sin(a) * L, g = eOut(k * 2);
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 16; line(cx + ox - dx * g, cy + oy - dy * g, cx + ox + dx * g, cy + oy + dy * g);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; line(cx + ox - dx * g, cy + oy - dy * g, cx + ox + dx * g, cy + oy + dy * g);
+    ctx.restore();
+  }
+}
+function overlay(t, id){
+  const A = n => (window.ANCH && window.ANCH[n]) || [540, 1200];
+  if (id === 0) { const a = A('food'); slashes(a[0], a[1], t, T.flick1 + 0.12, 7, 170, 3); }
+  if (id === 1) {
+    const a = A('food'); slashes(a[0], a[1], t, T.bread + 0.1, 5, 180, 20);
+    const b = A('tomato'); slashes(b[0], b[1], t, T.flick2 + 0.1, 5, 150, 40);
+    if (t > T.kiss + 0.15) for (let i = 0; i < 6; i++) {   // キラキラ
+      const k = prog(t, T.kiss + 0.15 + i * 0.05, 0.5); if (k <= 0 || k >= 1) continue;
+      const x = 540 + Math.cos(i * 1.1) * (120 + 200 * k), y = 1250 + Math.sin(i * 1.1) * (90 + 150 * k) - 80 * k;
+      star(x, y, 34 * Math.sin(k * Math.PI), '#ffd43b');
+    }
+  }
+  if (id === 2) {
+    // 大きな一撃：画面全体を横切る斬撃
+    const c1 = A('c1'), c2 = A('c2');
+    if (t > T.swing && t < T.slash + 0.35) {
+      const k = prog(t, T.swing + 0.05, 0.08), f = 1 - prog(t, T.slash + 0.05, 0.3);
+      const dx = c2[0] - c1[0], dy = c2[1] - c1[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const x0 = c1[0] - ux * 600, y0 = c1[1] - uy * 600, x1 = x0 + ux * (L + 1200) * k, y1 = y0 + uy * (L + 1200) * k;
+      ctx.save(); ctx.globalAlpha = f; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#e63946'; ctx.lineWidth = 60; line(x0, y0, x1, y1);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 24; line(x0, y0, x1, y1);
+      ctx.restore();
+    }
+    if (t > T.neighbor) { const b = A('neighbor'); mark('?!', b[0] + 30, b[1] - 150, 130 * eBack(prog(t, T.neighbor, 0.25)), '#e63946'); }
+  }
+}
+function star(x, y, r, c){
+  ctx.save(); ctx.translate(x, y); ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const rr2 = i % 2 ? r * 0.35 : r, a = i * Math.PI / 4; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); }
+  ctx.closePath(); ctx.fillStyle = c; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); ctx.fill(); ctx.restore();
+}
+function post(t, id){
+  if (id === 2 && t > T.slash && t < T.slash + 0.25) { ctx.fillStyle = `rgba(255,255,255,${0.85 * (1 - prog(t, T.slash, 0.25))})`; ctx.fillRect(0, 0, W, H); }
+  if (id === 2 && t > T.slash + 0.05 && t < T.slide + 0.2) { ctx.fillStyle = `rgba(120,0,10,${0.18 * (1 - prog(t, T.slide - 0.2, 0.4))})`; ctx.fillRect(0, 0, W, H); }
+}
+window.post = post;
+startPreview();
+</script>
+<script type="module" src="sukuna.js"></script>
+</body>
+</html>
