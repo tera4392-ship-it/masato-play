@@ -11,7 +11,7 @@ const barrage = () => { const kT = [], kS = []; HITS.forEach((t, i) => { const A
 const [bT, bS] = barrage();
 Object.assign(PRE, { run1: { Rf: -0.9, Lf: 1.5, Lab: 0.2, lean: 0.4, lr: 1.0, ll: -1.0, headP: -0.15 }, run2: { Rf: 1.5, Rab: 0.2, Lf: -0.9, lean: 0.4, lr: -1.0, ll: 1.0, headP: -0.15 }, guard: { Rf: 1.3, Rab: -0.3, Lf: 1.3, Lab: -0.3, lean: 0.25, lr: 0.4, ll: -0.3 }, walkB: { Rf: 0.5, Lf: -0.5, lr: -0.6, ll: 0.6, Rab: 0.1, Lab: 0.1, lean: 0.08 }, cross: { Rf: 1.15, Rab: -0.6, Lf: 1.15, Lab: -0.6, lean: -0.04, headP: 0.08 }, swipe: { Rf: 1.5, Rab: 0, Lf: 0.3, Lab: 0.3, twist: -1.0, lean: 0.3, lr: 0.7, ll: -0.6 }, raiseS: { Rf: 2.7, Rab: 0.2, Lf: 0.3, Lab: 0.3, lean: -0.2, headP: -0.1 }, roarS: { Rf: 0.8, Rab: 1.0, Lf: 0.8, Lab: 1.0, lean: -0.3, headP: -0.5, lr: 0.3, ll: -0.3 }, sealS: { Rf: 1.6, Rab: -0.3, Lf: 1.6, Lab: -0.3, lean: 0.12, headP: 0.2 } });
 const TK = compile([
-  [0, 'slashR', { x: 0, y: 0, z: -1.0, yaw: 0 }], [0.9, 'slashR'], [0.95, 'walkA', { z: -16, e: 'snap' }], [1.6, 'walkB', { z: -12.5 }], [2.2, 'walkA', { z: -9.5 }], [2.8, 'walkB', { z: -7.6 }], [3.1, 'idle', { z: -7 }],
+  [0, 'slashR', { x: 0, y: 0, z: -1.0, yaw: 0 }], [0.9, 'slashR'], [0.95, 'idle', { z: -7, e: 'snap' }], [3.1, 'idle', { z: -7 }],
   [3.45, 'crouch', { z: -7 }], [3.62, 'jumpT', { x: -1.3, y: 1.4, z: -6.4 }], [3.95, 'jumpT', { x: 1.2, y: 1.6, z: -5.8 }], [4.3, 'landing', { x: 0.4, y: 0, z: -4.6 }], [4.55, 'run1', { x: 0, z: -1.0 }], [4.75, 'slashR', { x: 0, z: 1.8 }],
   ...bT, [7.0, 'hurt', { z: 2.6 }], [7.25, 'tumble', { y: 1.6, z: -3 }], [7.65, 'tumble', { y: 1.2, z: -9.5 }], [8.05, 'landing', { y: 0, z: -13.5 }], [8.7, 'stern', { z: -13 }], [10.2, 'stern'],
   [10.55, 'crouch', { x: 0, z: -12 }], [10.9, 'run1', { x: -2, z: -10.5 }], [11.3, 'run2', { x: 2, z: -9.8 }], [11.7, 'jumpT', { x: -1.5, y: 1.1, z: -9.3 }], [12.1, 'run1', { x: 2, y: 0, z: -8.8 }], [12.6, 'stagger', { x: 0.4, z: -8.6 }], [13.0, 'crouch', { x: 0, z: -9 }], [13.6, 'spearUp', { x: 0, z: -9.2 }], [15.0, 'spearUp'], [15.2, 'spearCut', { z: -9 }], [15.7, 'idle', { z: -9 }],
@@ -51,7 +51,7 @@ function updateFx(t, tvid, frame) {
   flashW = 0; invert = 0; shakeAmp = 0; caBoost = 0; fxLight.intensity = 0; gi = 0; si = 0; ri = 0;
   GLOWS.forEach(s => (s.visible = false)); SEGS.forEach(s => (s.visible = false)); RINGS.forEach(r => (r.visible = false)); crescent.visible = false;
   TJ.root.updateMatrixWorld(true); SK.root.updateMatrixWorld(true); const tj = TJ.root.position, sk = SK.root.position, mid = V3(0, 1.3, (tj.z + sk.z) / 2);
-  if (t < 0.95 || t >= T.clash + 0.6) holdFx(t, tvid, frame);
+  if (t < 0.95 || t >= T.clash + 0.12) holdFx(t, tvid, frame);
   // 宿儺の斬撃(解): 赤い線が通りを横切る
   if (t >= T.dismantle && t < T.dismantle + 0.35) { const k = (t - T.dismantle) / 0.35; const hh = handW(SK, 'R'); glow(hh, 0.6 + 1.6 * k, 0xff3040, 0.8); for (let b = 0; b < 5; b++) bolt(hh, hh.clone().add(V3(rnd(frame + b) - .5, rnd(frame * 3 + b) - .5, rnd(frame * 5 + b) - .5).normalize().multiplyScalar(0.5 + 1.0 * k)), { n: 3, jit: .1, w: 0.02, color: 0xff4050, seed: frame * 3 + b }); shakeAmp = Math.max(shakeAmp, 0.1 + 0.2 * k); }
   SLASHZ.forEach((ts, i) => { const d = t - ts; if (d < 0 || d > 0.5) return; const k = clamp(d / 0.28); const z = 5 - 13.5 * k; for (let b = 0; b < 4; b++) { const y = 0.4 + rnd(b * 3.3 + i * 5) * 2.0, x = (rnd(b * 7.1 + i * 3) - 0.5) * 3.2; seg(V3(x, y, z + 3.5), V3(x, y, z), 0.06, b % 2 ? 0xffffff : 0xff3040, 1 - d / 0.5); } if (d > 0.2) { const c = V3((rnd(i) - .5) * 1.5, 0.1, -6.5); ringFx(c, 0.4 + 3 * easeOut((d - 0.2) / 0.3), 0xff3040, 0.7 * (1 - (d - 0.2) / 0.3), 'y'); shakeAmp = Math.max(shakeAmp, 0.5 * (1 - d / 0.5)); } });
@@ -105,6 +105,6 @@ function drawUI(c, t, tvid) {
   cap(0.0, 3.1, 'What If Toji Fought Sukuna?', 0.08, 60, '#ffffff'); cap(0.15, 0.95, 'TOJI vs SUKUNA', 0.2, 120, '#ffd040');
   cap(T.face1, T.face2, 'KING OF CURSES', 0.8, 84, '#ff5060'); cap(T.face2, T.dismantle, 'ZERO CURSED ENERGY', 0.8, 70, '#ffffff');
   cap(T.domain, T.domain + 1.4, 'DOMAIN EXPANSION', 0.82, 76, '#ff3040'); cap(T.spearUp + 0.2, T.spearCut + 0.3, 'INVERTED SPEAR OF HEAVEN', 0.82, 60, '#ffd860');
-  if (t >= 18.7) { const a = clamp((t - 18.7) / 0.25) * (1 - clamp((t - (END - 0.45)) / 0.4)); c.globalAlpha = a; txt(c, 'WHO WINS?', W / 2, H * 0.72, 150 * SC, '#ffffff', '#05060f', 20); txt(c, '1 = TOJI    2 = SUKUNA', W / 2, H * 0.8, 62 * SC, '#ffd040', '#05060f', 14); c.globalAlpha = 1; }
+  if (t >= 16.2 && t < T.clash) { const a = clamp((t - 16.2) / 0.2); c.globalAlpha = a; txt(c, 'WHO WINS?', W / 2, H * 0.16, 130 * SC, '#ffffff', '#05060f', 18); txt(c, '1 = TOJI    2 = SUKUNA', W / 2, H * 0.235, 58 * SC, '#ffd040', '#05060f', 12); c.globalAlpha = 1; }
   c.restore();
 }
