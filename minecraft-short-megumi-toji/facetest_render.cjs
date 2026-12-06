@@ -1,0 +1,5 @@
+const http = require('http'), fs = require('fs'), path = require('path'); const { chromium } = require('playwright'); const root = __dirname;
+const srv = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(req.url.split('?')[0])); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); fs.createReadStream(f).pipe(res); });
+(async () => { await new Promise(r => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port; const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const [who, r, out] = process.argv.slice(2); const p = await b.newPage({ viewport: { width: 900, height: 800 } }); p.on('pageerror', e => console.error('PAGEERROR', e.message));
+  await p.goto(`http://127.0.0.1:${port}/facetest.html?who=${who}&r=${r || 0}`); await p.waitForFunction('window.READY===true', null, { timeout: 60000 }); await p.screenshot({ path: out }); await b.close(); srv.close(); })();
