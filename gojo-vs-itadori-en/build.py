@@ -11,13 +11,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "out
 SRC = sys.argv[1]
 HOLD = 1.0   # 最後のカットの最終フレームを止めて問いかけを読ませる秒数
 # 元動画から使う区間(秒)。境目はすべて元動画のカットの切り替わり位置
+# 3つ目の値は再生速度(省略時は等速)
 SEG = [
     (0.00, 2.75),    # 紫のコールドオープン(フック)
-    (5.75, 8.75),    # 五条と虎杖の対峙
+    (5.75, 8.75, 1.4),    # 五条と虎杖の対峙(WHO WINS)… 1.4倍速
     (12.15, 19.07),  # 解と紫の溜め → 激突
-    (20.37, 26.75),  # 証印 → 領域の押し合い → 割れる
-    (27.45, 34.48),  # 腕を断つ斬撃 → 黒閃の連打
-    (40.18, 43.48),  # 蒼のカウンター → 白目
+    (20.37, 22.45, 1.4),  # 証印を結ぶ … 1.4倍速
+    (22.45, 26.75),  # 領域の押し合い → 割れる
+    (27.45, 29.60),  # 腕を断つ斬撃
+    (29.60, 34.48, 1.4),  # 黒閃の連打(殴り合い)… 1.4倍速
+    (40.18, 43.48, 1.4),  # 蒼のカウンター → 白目 … 1.4倍速
     (45.90, 48.18),  # 五条の領域展開
     (53.35, 56.20),  # 蒼で引き寄せ → 赫 → 虎杖の領域が潰れる
     (61.05, 66.30),  # 瞬間移動 → 至近距離の紫 → 決着
@@ -55,13 +58,14 @@ def main():
     overlays()
     # 区間ごとの開始位置(新しい動画での秒)
     starts, t = [], 0.0
-    for a, b in SEG: starts.append(t); t += b - a
+    SEG[:] = [(x[0], x[1], x[2] if len(x) > 2 else 1.0) for x in SEG]
+    for a, b, sp in SEG: starts.append(t); t += (b - a) / sp
     total = t + HOLD
     f = []
-    for i, (a, b) in enumerate(SEG):
-        f.append(f"[0:v]trim={a}:{b},setpts=PTS-STARTPTS[v{i}]")
-        d = b - a   # 切れ目のプツッという音を消すため、区間の端を短くフェード
-        f.append(f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,afade=t=out:st={d - 0.03:.3f}:d=0.03[a{i}]")
+    for i, (a, b, sp) in enumerate(SEG):
+        f.append(f"[0:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{sp}[v{i}]")
+        d = (b - a) / sp   # 切れ目のプツッという音を消すため、区間の端を短くフェード
+        f.append(f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,atempo={sp},afade=t=in:d=0.02,afade=t=out:st={d - 0.03:.3f}:d=0.03[a{i}]")
     n = len(SEG)
     f.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac]")
     f.append(f"[vc]tpad=stop_mode=clone:stop_duration={HOLD}[vp]")
