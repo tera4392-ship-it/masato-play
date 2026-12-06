@@ -475,7 +475,7 @@ def camera(scene, f):
                                seed=8)
     dx, dz, dr = SHAKE[f]
     if f < L50 or f >= RESET:
-        pos, tgt, lens, roll = Vector((0.5, -4.8, 1.3)), Vector((0.35, 0, 0.95)), 35, 0
+        pos, tgt, lens, roll = Vector((0.55, -5.6, 1.35)), Vector((0.35, 0, 1.1)), 35, 0
     elif f < L999:
         t = ease((f - L50) / (L999 - L50))
         a = math.radians(-60 + 100 * t)
