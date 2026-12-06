@@ -13,7 +13,8 @@ SRC = sys.argv[1]
 # 3つ目の値は再生速度(省略時は等速)
 SEG = [
     (0.00, 0.50),    # 紫のコールドオープン(フック): 蒼と赫が合わさる
-    (0.98, 2.75),    # 元動画の0.5〜0.98秒は紫の玉が止まって見える(固まって見える)ので飛ばし、すぐ発射へ
+    (0.98, 1.72, 2.5),  # 元動画の0.5〜0.98秒は紫の玉が止まって見えるので飛ばし、すぐ発射へ。発射直後の画面いっぱいの紫はスローで固まって見えるので2.5倍速
+    (1.72, 2.75),    # 紫が飛んで着弾
     (5.75, 8.75, 1.4),    # 五条と虎杖の対峙(WHO WINS)… 1.4倍速
     (12.15, 19.07),  # 解と紫の溜め → 激突
     (20.37, 22.45, 1.4),  # 証印を結ぶ … 1.4倍速
@@ -73,8 +74,8 @@ def main():
         f.append(f"[{idx}:v]format=rgba,scale=w='1080*(1+0.15*min(1,max(0,1-(t-{t0})/0.12)))':h=-2:eval=frame[{tag}]")
         f.append(f"[{prev}][{tag}]overlay=x='(W-w)/2':y='(H-h)/2':enable='between(t,{t0},{t1})':eval=frame[{tag}o]")
         return f"{tag}o"
-    cur = pop(1, 0.0, starts[2] - 0.02, "h", "vp")   # 区間0〜1(紫)
-    cur = pop(2, starts[2], starts[3] - 0.02, "w", cur)   # 区間2(対峙)
+    cur = pop(1, 0.0, starts[3] - 0.02, "h", "vp")   # 区間0〜2(紫)
+    cur = pop(2, starts[3], starts[4] - 0.02, "w", cur)   # 区間3(対峙)
     f.append(f"[{cur}]null[vout]")
     open(os.path.join(OUT, "filter.txt"), "w").write(";\n".join(f))
     o = lambda k: f"-loop 1 -framerate 60 -t {total:.3f} -i {OUT}/ovl_{k}.png"
