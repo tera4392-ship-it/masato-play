@@ -420,8 +420,34 @@ const tojiPaint = {
   arm(f, x, w, h) { noise(x, w, h, '#1a1a20', 0.05, 66); dot(x, TSK, 0, 3, w, 9); dot(x, TSK2, 0, 5, w, 1); dot(x, TSK2, 0, 8, w, 1); dot(x, '#14141a', 0, 11, w, 1); },
   leg(f, x, w, h) { noise(x, w, h, '#dcd8ea', 0.05, 67); dot(x, '#bcb8cc', 2, 3, 1, 6); dot(x, '#16161c', 0, 10, w, 2); },
 };
+// 甚爾の顔(参考画像の特徴に合わせた32x32): 重い上まぶた・長く垂れる前髪の束・口角の上がった笑み・口元の傷
+function tojiFace() {
+  return tex(32, 32, (x) => {
+    const SKN = '#efc2a2', SK_D = '#d6a384', SK_L = '#f8d6b8', HR = '#0a0a14', HR2 = '#141424', LID = '#06040a';
+    dot(x, SKN, 0, 0, 32, 32); dot(x, SK_D, 0, 22, 32, 10); dot(x, SK_L, 8, 9, 16, 3);
+    dot(x, HR, 0, 0, 32, 8); for (let i = 1; i < 32; i += 4) dot(x, HR2, i, 1 + (i % 3), 2, 2);
+    dot(x, HR, 0, 0, 3, 19); dot(x, HR, 29, 0, 3, 19);
+    // 前髪: 細く長く、先がとがって垂れる束(額が見える)
+    const strands = [[3, 3, 19], [7, 3, 15], [10, 3, 18], [13, 2, 14], [16, 3, 17], [19, 2, 13], [22, 3, 18], [25, 3, 15], [28, 3, 19], [5, 2, 12]];
+    strands.forEach(([cx, w, tip]) => { for (let j = 7; j < tip; j++) { const k = (tip - j) / (tip - 7); const ww = Math.max(1, Math.round(w * (0.35 + 0.65 * k))); dot(x, HR, cx - Math.floor(ww / 2), j, ww, 1); } });
+    // 目(大きく・重いまぶた・白目が三日月状に見える・少したれ目)
+    for (const [ex, sd] of [[5, 1], [18, -1]]) {
+      dot(x, '#f2ecee', ex, 15, 9, 4); dot(x, '#dcd2d8', ex, 18, 9, 1);
+      dot(x, '#2a222e', ex + 3, 15, 4, 4); dot(x, '#0a0810', ex + 4, 16, 2, 3); dot(x, '#ffffff', ex + 3, 15, 1, 1);
+      dot(x, LID, ex - 1, 13, 11, 3); dot(x, LID, ex - 1 + (sd > 0 ? 0 : 1), 12, 6, 1); dot(x, LID, ex + (sd > 0 ? -2 : 10), 15, 1, 3); dot(x, LID, ex + (sd > 0 ? 7 : 1), 13, 3, 1);
+      dot(x, SK_D, ex, 19, 9, 1); dot(x, '#c28e70', ex + 1, 20, 7, 1);
+    }
+    dot(x, '#2a222e', 3, 12, 8, 1); dot(x, '#2a222e', 21, 12, 8, 1); // 眉(髪の下)
+    // 鼻(小さな影)
+    dot(x, SK_D, 15, 17, 2, 5); dot(x, '#b98468', 14, 22, 4, 1);
+    // 口: 小さな笑み(右が少し上がる)+歯+右の傷
+    dot(x, '#7a3a34', 11, 25, 10, 1); dot(x, '#7a3a34', 21, 24, 2, 1); dot(x, '#f4eee8', 13, 26, 6, 1); dot(x, SK_D, 12, 27, 8, 1);
+    dot(x, '#c85a5a', 24, 22, 1, 5); dot(x, '#e08a8a', 23, 23, 1, 3);
+  });
+}
 export function makeToji(scene) {
   const C = makeChar(tojiPaint, scene);
+  { const fm = C.head.material[4]; fm.map = tojiFace(); fm.emissive = new THREE.Color(0x2a1e18); fm.needsUpdate = true; }
   const pm = new THREE.MeshLambertMaterial({ color: 0x4a2a5a, emissive: 0x1a0c24 }); C.mats.push(pm); const pm2 = new THREE.MeshLambertMaterial({ color: 0x3a1e4c, emissive: 0x12081c }); C.mats.push(pm2);
   const cloth = new THREE.Mesh(new THREE.BoxGeometry(12.4 * PX, 3.4 * PX, 6.6 * PX), pm); cloth.position.set(0, 11.0 * PX, 0); C.torso.add(cloth);
   for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry((4.6 - k * 0.2) * PX, 2.8 * PX, 3.4 * PX), k % 2 ? pm2 : pm); r.position.set((4.2 - k * 1.7) * PX, (9.0 - k * 1.9) * PX, -3.4 * PX); r.rotation.z = 0.5; C.torso.add(r); }
