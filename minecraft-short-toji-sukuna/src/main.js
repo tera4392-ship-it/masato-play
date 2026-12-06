@@ -166,11 +166,11 @@ const TK = compile([
   [3.45, 'crouch', { z: -7 }], [3.62, 'jumpT', { x: -1.3, y: 1.4, z: -6.4 }], [3.95, 'jumpT', { x: 1.2, y: 1.6, z: -5.8 }], [4.3, 'landing', { x: 0.4, y: 0, z: -4.6 }], [4.55, 'run1', { x: 0, z: -1.0 }], [4.75, 'slashR', { x: 0, z: 1.8 }],
   ...bT, [7.0, 'hurt', { z: 2.6 }], [7.25, 'tumble', { y: 1.6, z: -3 }], [7.65, 'tumble', { y: 1.2, z: -9.5 }], [8.05, 'landing', { y: 0, z: -13.5 }], [8.7, 'stern', { z: -13 }], [10.2, 'stern'],
   [10.55, 'crouch', { x: 0, z: -12 }], [10.9, 'run1', { x: -2, z: -10.5 }], [11.3, 'run2', { x: 2, z: -9.8 }], [11.7, 'jumpT', { x: -1.5, y: 1.1, z: -9.3 }], [12.1, 'run1', { x: 2, y: 0, z: -8.8 }], [12.6, 'stagger', { x: 0.4, z: -8.6 }], [13.0, 'crouch', { x: 0, z: -9 }], [13.6, 'spearUp', { x: 0, z: -9.2 }], [15.0, 'spearUp'], [15.2, 'spearCut', { z: -9 }], [15.7, 'idle', { z: -9 }],
-  [16.3, 'run1', { z: -9 }], [16.6, 'run2', { z: -5.5 }], [16.9, 'run1', { z: -2.2 }], [17.2, 'run2', { z: 0.2 }], [17.6, 'slashR', { z: 2.2 }], [17.9, 'slashR', { z: 2.5 }], [22, 'slashR'],
+  [16.3, 'run1', { z: -9 }], [16.6, 'run2', { z: -6.4 }], [16.95, 'run1', { z: -4.0 }], [17.3, 'run2', { z: -2.2 }], [17.65, 'slashR', { z: -1.0 }], [17.9, 'slashR', { z: -1.0 }], [30, 'slashR'],
 ]);
 const SKK = compile([
   [0, 'swipe', { x: 0, y: 0, z: 1.0, yaw: PI }], [0.9, 'swipe'], [0.95, 'cross', { z: 5, e: 'snap' }], [3.0, 'cross'], [3.2, 'raiseS', { z: 5 }], [3.5, 'swipe'], [3.55, 'swipe'], [3.85, 'swipe', { x: 0.2 }], [4.15, 'swipe', { x: -0.2 }], [4.4, 'guard', { z: 4.8 }], [4.75, 'guard', { x: 0 }],
-  ...bS, [6.95, 'kick', { z: 4.9 }], [7.3, 'idle', { z: 4.6 }], [8.5, 'idle'], [8.7, 'sealS', { z: 4.6 }], [9.4, 'sealS'], [9.7, 'roarS'], [10.5, 'roarS'], [10.7, 'swipe'], [11.0, 'raiseS'], [11.5, 'swipe'], [12.0, 'raiseS'], [12.5, 'swipe'], [13.0, 'raiseS'], [13.5, 'swipe'], [14.2, 'roarS'], [15.0, 'roarS'], [15.5, 'stagger', { z: 5.2 }], [16.0, 'guard', { z: 4.8 }], [17.5, 'guard'], [17.9, 'swipe', { z: 4.6 }], [22, 'swipe'],
+  ...bS, [6.95, 'kick', { z: 4.9 }], [7.3, 'idle', { z: 4.6 }], [8.5, 'idle'], [8.7, 'sealS', { z: 4.6 }], [9.4, 'sealS'], [9.7, 'roarS'], [10.5, 'roarS'], [10.7, 'swipe'], [11.0, 'raiseS'], [11.5, 'swipe'], [12.0, 'raiseS'], [12.5, 'swipe'], [13.0, 'raiseS'], [13.5, 'swipe'], [14.2, 'roarS'], [15.0, 'roarS'], [15.5, 'stagger', { z: 5.2 }], [16.0, 'guard', { z: 4.8 }], [17.0, 'guard', { z: 4.2 }], [17.35, 'guard', { z: 2.6 }], [17.65, 'swipe', { z: 1.0 }], [17.9, 'swipe', { z: 1.0 }], [30, 'swipe'],
 ]);
 // ---------- 状態 ----------
 let flashW = 0, invert = 0, shakeAmp = 0, caBoost = 0, bd = null; const SPEED = [[T.melee, 0.3], [T.kick, 0.3], [T.dash, 0.4], [T.clash, 0.2]];
@@ -193,15 +193,16 @@ burst(0.0, [0, 1.4, 0], 90, { speed: 9, up: 3, life: 1.0, size: 0.14, g: 6, cols
 burst(T.bldCut, [27, 36, 4], 160, { speed: 6, up: 3, life: 2.4, size: 0.9, g: 9, cols: [0x16243e, 0x9ad0ff, 0x3a3e4c], seed: 2, spread: 5 });
 burst(T.kick, [0, 1.2, 3.5], 120, { speed: 10, up: 3, life: 1.4, size: 0.3, g: 8, cols: [0xffffff, 0xffd060, 0xff4040], seed: 3, spread: 2 });
 burst(T.shatter, [0, 5, 0], 520, { speed: 24, up: 8, life: 2.6, size: 0.7, g: 6, cols: [0x120004, 0xff2a30, 0xffffff, 0x9a0a14], seed: 4, spread: 12, glowing: true });
-burst(T.clash, [0, 1.5, 3.6], 320, { speed: 16, up: 3, life: 1.6, size: 0.3, g: 6, cols: [0xffffff, 0xffd060, 0xff3040, 0x9ad0ff], seed: 5, spread: 1.6, glowing: true });
+burst(T.clash, [0, 1.4, 0], 320, { speed: 16, up: 3, life: 1.6, size: 0.3, g: 6, cols: [0xffffff, 0xffd060, 0xff3040, 0x9ad0ff], seed: 5, spread: 1.6, glowing: true });
+function holdFx(t, tvid, frame) { // 冒頭とラストで同じ: 刀と宿儺の斬撃が真ん中でぶつかり続ける(ループ用)
+  const c = V3(0, 1.4, 0); crescent.visible = true; crescent.position.set(0, 1.4, 0); crescent.rotation.set(0, PI / 2, 0.3); crescent.scale.set(2.8, 1, 2.8); crescent.material.uniforms.rev.value = 1; crescent.material.uniforms.fade.value = 0.8 + 0.2 * Math.sin(tvid * 40); crescent.material.uniforms.tint.value.set(1.0, 0.25, 0.3);
+  for (let b = 0; b < 10; b++) { const dir = V3(rnd(b * 1.7 + frame) - .5, rnd(b * 2.9 + frame) - .3, rnd(b * 4.1 + frame) - .5).normalize(); bolt(c, c.clone().addScaledVector(dir, 1.8), { n: 4, jit: .3, w: 0.06, color: b % 2 ? 0xffffff : 0xffd060, seed: frame * 3 + b }); }
+  ringFx(c, 1 + 3 * Math.sin(tvid * 18), 0xffffff, 0.5, 'x'); flashW = Math.max(flashW, 0.12 + 0.1 * Math.sin(tvid * 40)); shakeAmp = Math.max(shakeAmp, 0.5); glow(c, 3.2, 0xffe0b0, 0.5); if (t < 0.04) invert = 1; }
 function updateFx(t, tvid, frame) {
   flashW = 0; invert = 0; shakeAmp = 0; caBoost = 0; fxLight.intensity = 0; gi = 0; si = 0; ri = 0;
   GLOWS.forEach(s => (s.visible = false)); SEGS.forEach(s => (s.visible = false)); RINGS.forEach(r => (r.visible = false)); crescent.visible = false;
   TJ.root.updateMatrixWorld(true); SK.root.updateMatrixWorld(true); const tj = TJ.root.position, sk = SK.root.position, mid = V3(0, 1.3, (tj.z + sk.z) / 2);
-  // 冒頭: 刀と宿儺の斬撃が真ん中でぶつかる
-  { const d = t; if (d < 0.95) { const c = V3(0, 1.4, 0); const lf = 1 - d / 0.95; crescent.visible = true; crescent.position.set(0, 1.4, 0); crescent.rotation.set(0, PI / 2, 0.3); crescent.scale.set(2.8, 1, 2.8); crescent.material.uniforms.rev.value = 1; crescent.material.uniforms.fade.value = 0.8 + 0.2 * Math.sin(tvid * 40); crescent.material.uniforms.tint.value.set(1.0, 0.25, 0.3);
-      for (let b = 0; b < 10; b++) { const dir = V3(rnd(b * 1.7 + frame) - .5, rnd(b * 2.9 + frame) - .3, rnd(b * 4.1 + frame) - .5).normalize(); bolt(c, c.clone().addScaledVector(dir, 1.8), { n: 4, jit: .3, w: 0.06, color: b % 2 ? 0xffffff : 0xffd060, seed: frame * 3 + b }); }
-      ringFx(c, 1 + 3 * Math.sin(tvid * 18), 0xffffff, 0.5, 'x'); flashW = Math.max(flashW, 0.12 + 0.1 * Math.sin(tvid * 40)); shakeAmp = Math.max(shakeAmp, 0.5); glow(c, 3.2, 0xffe0b0, 0.5); if (d < 0.04) invert = 1; } }
+  if (t < 0.95 || t >= T.clash + 0.6) holdFx(t, tvid, frame);
   // 宿儺の斬撃(解): 赤い線が通りを横切る
   if (t >= T.dismantle && t < T.dismantle + 0.35) { const k = (t - T.dismantle) / 0.35; const hh = handW(SK, 'R'); glow(hh, 0.6 + 1.6 * k, 0xff3040, 0.8); for (let b = 0; b < 5; b++) bolt(hh, hh.clone().add(V3(rnd(frame + b) - .5, rnd(frame * 3 + b) - .5, rnd(frame * 5 + b) - .5).normalize().multiplyScalar(0.5 + 1.0 * k)), { n: 3, jit: .1, w: 0.02, color: 0xff4050, seed: frame * 3 + b }); shakeAmp = Math.max(shakeAmp, 0.1 + 0.2 * k); }
   SLASHZ.forEach((ts, i) => { const d = t - ts; if (d < 0 || d > 0.5) return; const k = clamp(d / 0.28); const z = 5 - 13.5 * k; for (let b = 0; b < 4; b++) { const y = 0.4 + rnd(b * 3.3 + i * 5) * 2.0, x = (rnd(b * 7.1 + i * 3) - 0.5) * 3.2; seg(V3(x, y, z + 3.5), V3(x, y, z), 0.06, b % 2 ? 0xffffff : 0xff3040, 1 - d / 0.5); } if (d > 0.2) { const c = V3((rnd(i) - .5) * 1.5, 0.1, -6.5); ringFx(c, 0.4 + 3 * easeOut((d - 0.2) / 0.3), 0xff3040, 0.7 * (1 - (d - 0.2) / 0.3), 'y'); shakeAmp = Math.max(shakeAmp, 0.5 * (1 - d / 0.5)); } });
@@ -220,7 +221,7 @@ function updateFx(t, tvid, frame) {
   { const d = t - T.shatter; if (d >= 0 && d < 1.2) { flashW = Math.max(flashW, 0.9 * (1 - d / 1.2)); if (d < 0.04) invert = 1; shakeAmp = Math.max(shakeAmp, 1.4 * (1 - d / 1.2)); caBoost = 0.012 * (1 - clamp(d / 0.8)); ringFx(V3(0, 0.3, 0), 2 + 44 * easeOut(clamp(d / 0.8)), 0xffffff, 0.9 * (1 - clamp(d / 0.8)), 'y'); } }
   // 突進と最後のぶつかり合い
   if (t >= T.dash && t < T.clash) { const pts = []; for (let k = 1; k < 10; k++) { const p = evalActor(TK, Math.max(T.dash, t - k * 0.04), 0); pts.push(V3(p.x, p.y + 1.3, p.z)); } let pv = V3(tj.x, tj.y + 1.3, tj.z); pts.forEach((p, k) => { seg(pv, p, 0.35 * (1 - k / 10) + 0.03, 0xffffff, 0.5 * (1 - k / 10)); pv = p; }); shakeAmp = Math.max(shakeAmp, 0.2); }
-  { const d = t - T.clash; if (d >= 0 && d < 3.5) { const c = V3(0, 1.5, 3.6); const k = easeOut(clamp(d / 0.6)); ringFx(c, 1 + 10 * k, 0xffffff, 0.9 * (1 - clamp(d / 0.6)), 'x'); ringFx(c, 1 + 6 * k, 0xff3040, 0.8 * (1 - clamp(d / 0.8)), 'z'); ringFx(V3(0, 0.2, 3.6), 1 + 14 * k, 0xffd060, 0.7 * (1 - clamp(d / 0.9)), 'y'); glow(c, 2.4 * (1 - clamp(d / 1.5)) + 0.5, 0xffe0b0, 0.5); for (let b = 0; b < 10; b++) { const dir = V3(rnd(b * 1.7 + frame * 0.3) - .5, rnd(b * 2.9 + frame * 0.3) - .5, rnd(b * 4.1) - .5).normalize(); bolt(c, c.clone().addScaledVector(dir, 1.5 + 2.5 * rnd(b * 5)), { n: 4, jit: .4, w: 0.07 * (1 - clamp(d / 2.5)) + 0.01, color: b % 2 ? 0xffffff : 0xff3040, seed: b + Math.floor(tvid * 20) }); }
+  { const d = t - T.clash; if (d >= 0 && d < 3.5) { const c = V3(0, 1.4, 0); const k = easeOut(clamp(d / 0.6)); ringFx(c, 1 + 10 * k, 0xffffff, 0.9 * (1 - clamp(d / 0.6)), 'x'); ringFx(c, 1 + 6 * k, 0xff3040, 0.8 * (1 - clamp(d / 0.8)), 'z'); ringFx(V3(0, 0.2, 0), 1 + 14 * k, 0xffd060, 0.7 * (1 - clamp(d / 0.9)), 'y'); glow(c, 2.4 * (1 - clamp(d / 1.5)) + 0.5, 0xffe0b0, 0.5); for (let b = 0; b < 10; b++) { const dir = V3(rnd(b * 1.7 + frame * 0.3) - .5, rnd(b * 2.9 + frame * 0.3) - .5, rnd(b * 4.1) - .5).normalize(); bolt(c, c.clone().addScaledVector(dir, 1.5 + 2.5 * rnd(b * 5)), { n: 4, jit: .4, w: 0.07 * (1 - clamp(d / 2.5)) + 0.01, color: b % 2 ? 0xffffff : 0xff3040, seed: b + Math.floor(tvid * 20) }); }
       flashW = Math.max(flashW, d < 0.05 ? 0.9 : 0.05 * (1 - clamp(d / 0.6))); if (d < 0.03) invert = 1; shakeAmp = Math.max(shakeAmp, 1.0 * (1 - clamp(d / 1.2))); caBoost = 0.01 * (1 - clamp(d / 1.0)); fxLight.color.set(0xffd0b0); fxLight.position.copy(c); fxLight.intensity = 80 * (1 - clamp(d / 1.0)); } }
 }
 // ---------- カメラ ----------
@@ -244,7 +245,7 @@ function shot(t, tvid) {
   else if (t < T.spearCut) { p = V3(2.4, 2.6, tj.z + 2.6); l = worldOf(SPEAR, [0, -2.0, 0]); fov = 36; sh = 0.02; roll = 0.05; }
   else if (t < T.dash) { p = V3(0, 9, -26); l = V3(0, 3, 0); fov = 58; sh = 0.04; roll = 0.04; }
   else if (t < T.clash - 0.1) { p = V3(5.6, 1.3, tj.z - 3.0); l = V3(0, 1.4, tj.z + 3); fov = 52; sh = 0.05; roll = 0.1; }
-  else { const k = clamp((t - T.clash) / 1.5); p = V3(5.4 - 0.8 * k, 1.5 + 0.1 * k, 3.6 - 0.2 * k); l = V3(0, 1.45, 3.55); fov = 46 - 8 * k; sh = 0.012; roll = 0.04 - 0.06 * k; }
+  else { p = V3(5.6, 1.6, 0.6); l = V3(0, 1.4, 0); fov = 46; sh = 0.04; roll = 0.06; }
   const total = Math.max(sh, shakeAmp); camera.up.set(0, 1, 0); camera.position.copy(p).add(shake(tvid, total)); camera.lookAt(l);
   if (roll) { const fwd = l.clone().sub(p).normalize(); camera.up.applyAxisAngle(fwd, roll); camera.lookAt(l); } camera.fov = fov; camera.updateProjectionMatrix();
 }
@@ -255,7 +256,7 @@ function drawUI(c, t, tvid) {
   cap(0.0, 3.1, 'What If Toji Fought Sukuna?', 0.08, 60, '#ffffff'); cap(0.15, 0.95, 'TOJI vs SUKUNA', 0.2, 120, '#ffd040');
   cap(T.face1, T.face2, 'KING OF CURSES', 0.8, 84, '#ff5060'); cap(T.face2, T.dismantle, 'ZERO CURSED ENERGY', 0.8, 70, '#ffffff');
   cap(T.domain, T.domain + 1.4, 'DOMAIN EXPANSION', 0.82, 76, '#ff3040'); cap(T.spearUp + 0.2, T.spearCut + 0.3, 'INVERTED SPEAR OF HEAVEN', 0.82, 60, '#ffd860');
-  if (t >= 18.7) { const a = clamp((t - 18.7) / 0.25); c.globalAlpha = a; txt(c, 'WHO WINS?', W / 2, H * 0.72, 150 * SC, '#ffffff', '#05060f', 20); txt(c, '1 = TOJI    2 = SUKUNA', W / 2, H * 0.8, 62 * SC, '#ffd040', '#05060f', 14); c.globalAlpha = 1; }
+  if (t >= 18.7) { const a = clamp((t - 18.7) / 0.25) * (1 - clamp((t - (END - 0.45)) / 0.4)); c.globalAlpha = a; txt(c, 'WHO WINS?', W / 2, H * 0.72, 150 * SC, '#ffffff', '#05060f', 20); txt(c, '1 = TOJI    2 = SUKUNA', W / 2, H * 0.8, 62 * SC, '#ffd040', '#05060f', 14); c.globalAlpha = 1; }
   c.restore();
 }
 // ---------- ポスト ----------
@@ -265,7 +266,7 @@ const post = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uFlash: { v
   vertexShader: 'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float uFlash,uInv,uFade,uCA,uVig; varying vec2 vUv; void main(){ vec2 d=vUv-.5; vec2 ca=d*uCA*(0.5+length(d))*6.0; vec3 col; col.r=texture2D(tDiffuse,vUv+ca).r; col.g=texture2D(tDiffuse,vUv).g; col.b=texture2D(tDiffuse,vUv-ca).b; float l=dot(col,vec3(.299,.587,.114)); col=mix(col,vec3(1.0-l*1.1),uInv); col+=uFlash; float v=1.0-smoothstep(0.5,1.1,length(d*vec2(1.0,.6))); col*=mix(1.0,v,uVig); col*=1.0-uFade; gl_FragColor=vec4(col,1.0);}' });
 composer.addPass(post);
-function updatePost(t, tvid) { const u = post.uniforms; u.uInv.value = invert; u.uFlash.value = flashW * (invert ? 0 : 1); u.uFade.value = kf(tvid, [[0, 1], [0.3, 0], [VID_DUR - 1.0, 0], [VID_DUR, 1]], lin); u.uCA.value = 0.0007 + caBoost; bloom.strength = 0.5 + Math.min(0.9, flashW * 0.8); }
+function updatePost(t, tvid) { const u = post.uniforms; u.uInv.value = invert; u.uFlash.value = flashW * (invert ? 0 : 1); u.uFade.value = 0; /* ループのため、最初と最後の暗転はなし */ u.uCA.value = 0.0007 + caBoost; bloom.strength = 0.5 + Math.min(0.9, flashW * 0.8); }
 function drawSpeed(c, t, tvid) { for (const [ts, dur] of SPEED) { const d = t - ts; if (d < 0 || d > dur) continue; const k = d / dur, fr = Math.floor(tvid * 24); c.save(); c.translate(W / 2, H * 0.5); c.strokeStyle = '#fff'; c.lineCap = 'round';
     for (let i = 0; i < 60; i++) { const a = rnd(i * 3.1 + fr) * PI * 2, r0 = (0.28 + rnd(i * 1.9 + fr * 0.3) * 0.2) * H, r1 = H * (0.7 + rnd(i * 7.3) * 0.2); c.globalAlpha = 0.45 * (1 - k); c.lineWidth = (2 + rnd(i * 5.5) * 6) * SC; c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * 0.9); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.stroke(); } c.restore(); } }
 let lastF = -1;
