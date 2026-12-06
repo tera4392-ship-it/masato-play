@@ -12,7 +12,8 @@ SRC = sys.argv[1]
 # 元動画から使う区間(秒)。境目はすべて元動画のカットの切り替わり位置
 # 3つ目の値は再生速度(省略時は等速)
 SEG = [
-    (0.00, 2.75),    # 紫のコールドオープン(フック)
+    (0.00, 0.50),    # 紫のコールドオープン(フック): 蒼と赫が合わさる
+    (0.98, 2.75),    # 元動画の0.5〜0.98秒は紫の玉が止まって見える(固まって見える)ので飛ばし、すぐ発射へ
     (5.75, 8.75, 1.4),    # 五条と虎杖の対峙(WHO WINS)… 1.4倍速
     (12.15, 19.07),  # 解と紫の溜め → 激突
     (20.37, 22.45, 1.4),  # 証印を結ぶ … 1.4倍速
@@ -72,14 +73,14 @@ def main():
         f.append(f"[{idx}:v]format=rgba,scale=w='1080*(1+0.15*min(1,max(0,1-(t-{t0})/0.12)))':h=-2:eval=frame[{tag}]")
         f.append(f"[{prev}][{tag}]overlay=x='(W-w)/2':y='(H-h)/2':enable='between(t,{t0},{t1})':eval=frame[{tag}o]")
         return f"{tag}o"
-    cur = pop(1, 0.0, starts[1] - 0.02, "h", "vp")
-    cur = pop(2, starts[1], starts[2] - 0.02, "w", cur)
+    cur = pop(1, 0.0, starts[2] - 0.02, "h", "vp")   # 区間0〜1(紫)
+    cur = pop(2, starts[2], starts[3] - 0.02, "w", cur)   # 区間2(対峙)
     f.append(f"[{cur}]null[vout]")
     open(os.path.join(OUT, "filter.txt"), "w").write(";\n".join(f))
     o = lambda k: f"-loop 1 -framerate 60 -t {total:.3f} -i {OUT}/ovl_{k}.png"
     mp4 = os.path.join(OUT, "gojo_vs_itadori_en.mp4")
     sh(f"ffmpeg -y -loglevel error -i {SRC} {o('hook')} {o('who')} -filter_complex_script {OUT}/filter.txt "
-       f"-map [vout] -map [ap] -r 60 -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p "
+       f"-map [vout] -map [ap] -r 60 -c:v libx264 -crf 22 -maxrate 9M -bufsize 18M -preset medium -pix_fmt yuv420p "
        f"-ar 44100 -c:a aac -b:a 192k -movflags +faststart -t {total:.3f} {mp4}")
     print("wrote", mp4, round(total, 2), "s; starts", [round(s, 2) for s in starts])
 
