@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: You Have Todo's Boogie Woogie in Real Life</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: You Have Todo's Boogie Woogie in Real Life（棒人間・2D・約12秒）
+//  window.renderAt(t) で任意の時刻のフレームを描く（書き出し用）
+// ============================================================
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const JP = "'Noto Sans JP', sans-serif";
+const EN = "'Dela Gothic One', 'Noto Sans JP', sans-serif";
+const INK = '#151318';
+
+// ---------- 台本（固定タイミング） ----------
+//  t: 字幕が出る秒, en: 英語（ナレーション）, ja: 日本語字幕
+const LINES = [
+  { t: 0.6, en: 'Wait... did I just swap\nplaces with a bottle?!', ja: '待って…今ペットボトルと入れ替わった？！', scene: 0 },
+  { t: 3.25, en: "I'm late for school!", ja: '学校に遅刻する！', scene: 1 },
+  { t: 6.55, en: "Good thing I'm a genius!", ja: '天才でよかったぜ！', scene: 1 },
+  { t: 8.35, en: 'Watch out!', ja: '危ない！', scene: 2 },
+  { t: 9.75, en: 'Wait...\nwhy am I driving?!', ja: '待って…なんで運転してんの？！', scene: 2 },
+];
+const SCENES = [{ t0: 0, t1: 3 }, { t0: 3, t1: 8 }, { t0: 8, t1: 12 }];
+const DURATION = 12;
+// 手を叩く瞬間
+const CLAPS = [0.35, 4.0, 5.0, 6.0, 9.0];
+const DEF_DUR = [2.2, 1.6, 1.7, 1.0, 2.0];
+const CAPS = LINES.map((l, i) => {
+  const d = window.CAP_DURS ? window.CAP_DURS[i] : DEF_DUR[i];
+  return { t0: l.t, t1: l.t + d + 0.25, text: l.en.replace(/\n/g, ' '), en: l.en, ja: l.ja, scene: l.scene, idx: i };
+});
+CAPS.forEach((c, i) => { if (CAPS[i + 1]) c.t1 = Math.min(c.t1, CAPS[i + 1].t0); });
+const SFX = [
+  ...CLAPS.map(t => ({ t, type: 'clap' })),
+  ...CLAPS.map(t => ({ t: t + 0.03, type: 'swap' })),
+  { t: 3.05, type: 'alarm' },
+  { t: 7.3, type: 'ding' },
+  { t: 8.0, type: 'honk' }, { t: 8.45, type: 'screech' },
+  { t: 9.9, type: 'boing' },
+];
+window.TIMELINE = { DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })), sfx: SFX, hits: CLAPS.map(t => ({ t, amp: 10 })) };
+
+// ---------- 汎用 ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - clamp(k), 3);
+const eInOut = k => { k = clamp(k); return k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2; };
+const eBack = k => { k = clamp(k); const c = 1.9; return 1 + (c+1)*Math.pow(k-1,3) + c*Math.pow(k-1,2); };
+const prog = (t, a, d) => clamp((t - a) / d);
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function font(sz, f = JP){ ctx.font = `900 ${sz}px ${f}`; }
+function line(x1, y1, x2, y2){ ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+// ---------- 棒人間 ----------
+//  x, y: 足元。pose: { arms:'down'|'clap'|'up'|'run'|'wheel'|'thumb'|'panic', run: 位相, lean, look:-1/1, color, mouth:'o'|'smile'|'line', sit }
+function stick(x, y, s, p = {}){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * (p.look || 1), s);
+  ctx.rotate(p.lean || 0);
+  const col = p.color || INK;
+  ctx.strokeStyle = col; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const hipY = -95, neckY = -180, shY = -165;
+  // 脚
+  if (p.sit) { line(0, hipY, 55, hipY); line(55, hipY, 60, hipY + 60); line(0, hipY, 45, hipY + 10); line(45, hipY + 10, 50, hipY + 65); }
+  else {
+    const r = p.run !== undefined ? Math.sin(p.run) : 0;
+    const k1 = r * 38, k2 = -r * 38;
+    line(0, hipY, k1 * 0.6 + 8, -48); line(k1 * 0.6 + 8, -48, k1 + 10, 0);
+    line(0, hipY, k2 * 0.6 - 8, -48); line(k2 * 0.6 - 8, -48, k2 - 10, 0);
+  }
+  // 胴
+  line(0, hipY, 0, neckY);
+  // 腕
+  const A = p.arms || 'down';
+  const arm = (ex, ey, hx, hy) => { line(0, shY, ex, ey); line(ex, ey, hx, hy); };
+  if (A === 'down') { arm(-28, -120, -36, -78); arm(28, -120, 36, -78); }
+  else if (A === 'clap') { arm(-30, -150, 48, -148); arm(30, -150, 52, -152); }
+  else if (A === 'open') { arm(-45, -150, -20, -200); arm(45, -150, 92, -160); }
+  else if (A === 'up') { arm(-35, -205, -50, -250); arm(35, -205, 50, -250); }
+  else if (A === 'panic') { const w = Math.sin((p.t || 0) * 30) * 14; arm(-50, -190 + w, -70, -235 - w); arm(50, -190 - w, 70, -235 + w); }
+  else if (A === 'run') { const r = Math.sin(p.run || 0); arm(-25 + r * 30, -125, -10 + r * 50, -105); arm(25 - r * 30, -125, 10 - r * 50, -105); }
+  else if (A === 'wheel') { arm(40, -140, 85, -150); arm(30, -125, 85, -132); }
+  else if (A === 'thumb') { arm(-28, -120, -36, -78); arm(45, -170, 75, -215); ctx.lineWidth = 8; line(75, -215, 75, -240); ctx.lineWidth = 11; }
+  // 頭
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(0, neckY - 38, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // 顔
+  ctx.fillStyle = col;
+  const ex = p.eyes === 'big' ? 7 : 5;
+  ctx.beginPath(); ctx.arc(10, neckY - 44, ex, 0, 7); ctx.arc(26, neckY - 44, ex, 0, 7); ctx.fill();
+  ctx.lineWidth = 6;
+  if (p.mouth === 'o') { ctx.beginPath(); ctx.arc(19, neckY - 22, 7, 0, 7); ctx.stroke(); }
+  else if (p.mouth === 'smile') { ctx.beginPath(); ctx.arc(19, neckY - 30, 12, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  else if (p.mouth === 'line') line(12, neckY - 22, 28, neckY - 22);
+  ctx.restore();
+}
+
+// 汗・？！などのマーク
+function mark(text, x, y, sz, color = '#e63946', rot = 0.1){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); font(sz, EN); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = sz * 0.18; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = color; ctx.fillText(text, 0, 0); ctx.restore();
+}
+function sweat(x, y, t){
+  ctx.save(); ctx.fillStyle = '#6ec6ff';
+  for (let i = 0; i < 2; i++) { const yy = y + ((t * 2 + i * 0.5) % 1) * 40; ctx.beginPath(); ctx.moveTo(x + i * 26, yy - 14); ctx.quadraticCurveTo(x + i * 26 + 10, yy + 4, x + i * 26, yy + 8); ctx.quadraticCurveTo(x + i * 26 - 10, yy + 4, x + i * 26, yy - 14); ctx.fill(); }
+  ctx.restore();
+}
+// パンッ！
+function clapFx(x, y, k){
+  if (k <= 0 || k >= 1) return;
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.globalAlpha = 1 - k;
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const r1 = 40 + k * 60, r2 = 80 + k * 110; line(Math.cos(a) * r1, Math.sin(a) * r1, Math.cos(a) * r2, Math.sin(a) * r2); }
+  ctx.globalAlpha = clamp(1.5 - k * 1.5);
+  mark('CLAP!', 0, -150 - k * 30, 80 + k * 20, '#ffb703', -0.12);
+  ctx.restore();
+}
+// 入れ替わりのリング
+function swapRing(x, y, k, color = '#8338ec'){
+  if (k <= 0 || k >= 1) return;
+  ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 1 - k; ctx.lineWidth = 10 * (1 - k) + 2;
+  ctx.beginPath(); ctx.ellipse(x, y, 40 + k * 170, 14 + k * 55, 0, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const a = i * 0.8 + k * 3; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + Math.cos(a) * (60 + k * 140), y - 100 + Math.sin(a) * 90 - k * 80, 8 * (1 - k), 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+
+// ---------- 小物 ----------
+function bottle(x, y, s = 1, rot = 0){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  ctx.fillStyle = '#cfefff'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  rr(-24, -110, 48, 110, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4dabf7'; rr(-24, -70, 48, 30, 0); ctx.fill(); ctx.strokeRect(-24, -70, 48, 30);
+  ctx.fillStyle = '#2b8a3e'; rr(-13, -130, 26, 22, 5); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function bag(x, y, s = 1){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#8d5a3b'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  rr(-45, -70, 90, 70, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -70, 22, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(-8, -44, 16, 12);
+  ctx.restore();
+}
+function crow(x, y, s = 1, flap = 0, look = 1){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * look, s);
+  ctx.fillStyle = '#1b1b22';
+  ctx.beginPath(); ctx.ellipse(0, -40, 46, 32, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(38, -72, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3a3a40'; ctx.beginPath(); ctx.moveTo(56, -76); ctx.lineTo(84, -68); ctx.lineTo(56, -64); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(44, -78, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(46, -78, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1b1b22'; ctx.beginPath(); ctx.moveTo(-40, -45); ctx.lineTo(-85, -30); ctx.lineTo(-40, -28); ctx.fill();
+  ctx.save(); ctx.translate(-5, -55); ctx.rotate(-0.4 - Math.sin(flap) * 0.8);
+  ctx.beginPath(); ctx.ellipse(-30, 0, 45, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = 5; line(-6, -10, -10, 4); line(10, -10, 8, 4);
+  ctx.restore();
+}
+function car(x, y, s = 1, opt = {}){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * (opt.dir || 1), s);
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineJoin = 'round';
+  // 車体
+  ctx.fillStyle = opt.color || '#e63946';
+  ctx.beginPath(); ctx.moveTo(-230, -40); ctx.lineTo(-230, -120); ctx.quadraticCurveTo(-225, -140, -190, -145);
+  ctx.lineTo(-120, -150); ctx.lineTo(-70, -230); ctx.lineTo(90, -230); ctx.lineTo(150, -150); ctx.lineTo(215, -140);
+  ctx.quadraticCurveTo(240, -130, 240, -100); ctx.lineTo(240, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 窓
+  ctx.fillStyle = '#bde0fe';
+  ctx.beginPath(); ctx.moveTo(-100, -155); ctx.lineTo(-62, -215); ctx.lineTo(5, -215); ctx.lineTo(5, -155); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(22, -155); ctx.lineTo(22, -215); ctx.lineTo(82, -215); ctx.lineTo(128, -155); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // ライト
+  ctx.fillStyle = '#fff3b0'; rr(212, -128, 26, 22, 6); ctx.fill(); ctx.stroke();
+  if (opt.beam) { ctx.save(); ctx.globalAlpha = 0.35 * opt.beam; ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.moveTo(238, -118); ctx.lineTo(560, -200); ctx.lineTo(560, -20); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  // タイヤ
+  for (const wx of [-140, 150]) {
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(wx, -40, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.arc(wx, -40, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 4; const a = (opt.spin || 0); line(wx + Math.cos(a) * 18, -40 + Math.sin(a) * 18, wx - Math.cos(a) * 18, -40 - Math.sin(a) * 18);
+    ctx.strokeStyle = INK; ctx.lineWidth = 8;
+  }
+  if (opt.driver) {
+    // 運転席の棒人間（窓から見える）
+    ctx.save(); ctx.beginPath(); ctx.moveTo(22, -155); ctx.lineTo(22, -215); ctx.lineTo(82, -215); ctx.lineTo(128, -155); ctx.closePath(); ctx.clip();
+    stick(55, -40, 0.75, { arms: 'wheel', mouth: 'o', eyes: 'big', sit: true });
+    ctx.restore();
+    ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(118, -160, 10, 26, 0.3, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+function house(x, y, w, h, c){
+  ctx.fillStyle = c; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  ctx.fillRect(x, y - h, w, h); ctx.strokeRect(x, y - h, w, h);
+  ctx.fillStyle = '#6d597a'; ctx.beginPath(); ctx.moveTo(x - 20, y - h); ctx.lineTo(x + w / 2, y - h - 90); ctx.lineTo(x + w + 20, y - h); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffe8a3'; ctx.fillRect(x + 30, y - h + 40, 60, 50); ctx.strokeRect(x + 30, y - h + 40, 60, 50);
+  ctx.fillStyle = '#7f5539'; ctx.fillRect(x + w - 90, y - 120, 60, 120); ctx.strokeRect(x + w - 90, y - 120, 60, 120);
+}
+function pole(x, y){
+  ctx.fillStyle = '#9a8c98'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  ctx.fillRect(x - 12, y - 620, 24, 620); ctx.strokeRect(x - 12, y - 620, 24, 620);
+  ctx.fillRect(x - 70, y - 590, 140, 14); ctx.strokeRect(x - 70, y - 590, 140, 14);
+}
+function gate(x, y, open){
+  ctx.fillStyle = '#ced4da'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  rr(x - 20, y - 150, 170, 150, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4dabf7'; ctx.fillRect(x, y - 140, 40, 24);
+  ctx.fillStyle = '#e9ecef'; rr(x + 150, y - 110, 70 * (1 - open), 40, 8); ctx.fill(); ctx.stroke();
+}
+
+// ---------- 背景 ----------
+function sky(top = '#8fd3ff', bot = '#e8f7ff'){
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(0.6, bot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  for (const [x, y, s] of [[180, 620, 1], [760, 520, 1.3]]) { ctx.beginPath(); ctx.arc(x, y, 50 * s, 0, 7); ctx.arc(x + 55 * s, y - 20 * s, 60 * s, 0, 7); ctx.arc(x + 115 * s, y, 48 * s, 0, 7); ctx.fill(); }
+}
+const GROUND = 1370;
+function street(camX, opt = {}){
+  // 歩道・車道
+  ctx.fillStyle = '#d6ccc2'; ctx.fillRect(0, GROUND, W, 70);
+  ctx.fillStyle = '#5c5f66'; ctx.fillRect(0, GROUND + 70, W, 400);
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; line(0, GROUND, W, GROUND); line(0, GROUND + 70, W, GROUND + 70);
+  ctx.fillStyle = '#f1f3f5';
+  const off = ((-camX) % 220 + 220) % 220;
+  for (let x = off - 220; x < W; x += 220) ctx.fillRect(x, GROUND + 250, 120, 18);
+  if (opt.crosswalk !== undefined) { ctx.fillStyle = '#f8f9fa'; for (let i = 0; i < 6; i++) ctx.fillRect(opt.crosswalk - camX + i * 60, GROUND + 90, 36, 360); }
+}
+
+// ============================================================
+//  シーン
+// ============================================================
+function scene0(t){
+  sky(); street(0);
+  house(-60, GROUND, 300, 330, '#ffcad4'); house(700, GROUND, 340, 300, '#cdeac0');
+  const clap = CLAPS[0], swapped = t >= clap + 0.04;
+  const A = 260, B = 830;
+  // ボトル
+  bottle(swapped ? A : B, GROUND, 1.0);
+  // 自分
+  let arms = t < clap - 0.12 ? 'open' : (t < clap + 0.25 ? 'clap' : 'down');
+  if (t > 1.0) arms = 'up';
+  stick(swapped ? B : A, GROUND, 1.15, { arms, mouth: swapped ? 'o' : 'line', eyes: swapped ? 'big' : 'n', look: swapped ? -1 : 1 });
+  if (!swapped) clapFx(A + 60, GROUND - 175, 0);
+  clapFx(A + 60, GROUND - 175, prog(t, clap - 0.02, 0.5));
+  swapRing(A, GROUND, prog(t, clap, 0.5)); swapRing(B, GROUND, prog(t, clap, 0.5));
+  if (swapped) {
+    // 点線の矢印
+    const k = prog(t, clap + 0.05, 0.25), f = 1 - prog(t, 1.6, 0.4);
+    ctx.save(); ctx.globalAlpha = f; ctx.strokeStyle = '#8338ec'; ctx.lineWidth = 8; ctx.setLineDash([18, 16]); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(A + 40, GROUND - 330); ctx.quadraticCurveTo((A + B) / 2, GROUND - 520, lerp(A + 40, B - 40, k), GROUND - 330); ctx.stroke(); ctx.restore();
+    mark('?!', B + 70, GROUND - 330 + Math.sin(t * 8) * 6, 110 * eBack(prog(t, clap + 0.2, 0.3)));
+  }
+}
+
+function scene1(t){
+  // 世界座標：自分のx（手を叩くたびにパッと移動＝カメラもパッと切り替え）
+  const c1 = CLAPS[1], c2 = CLAPS[2], c3 = CLAPS[3];
+  const P = [400, 1250, 2350, 3500];             // 自分のいる場所（クラップごと）
+  const step = t < c1 ? 0 : t < c2 ? 1 : t < c3 ? 2 : 3;
+  const me = P[step];
+  // 自分の高さ（2回目はカラスがいた電線の上）
+  const meY = step === 2 ? GROUND - 560 : GROUND;
+  const camX = me - 540;
+  const camY = step === 2 ? 380 : 0;
+  sky('#7cc8ff', '#eaf6ff');
+  ctx.save(); ctx.translate(-camX, camY);
+  // 背景の家並み
+  const cols = ['#ffcad4', '#cdeac0', '#fde4cf', '#cfbaf0', '#a3c4f3'];
+  for (let i = -1; i < 9; i++) house(i * 520 + 40, GROUND, 320, 280 + (i % 3) * 40, cols[(i + 5) % 5]);
+  // 電柱と電線
+  pole(2000, GROUND); pole(2700, GROUND);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1930, GROUND - 583); ctx.quadraticCurveTo(2350, GROUND - 540, 2770, GROUND - 583); ctx.stroke();
+  // 駅
+  ctx.fillStyle = '#f8f9fa'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  ctx.fillRect(2950, GROUND - 400, 900, 400); ctx.strokeRect(2950, GROUND - 400, 900, 400);
+  ctx.fillStyle = '#1d3557'; rr(3220, GROUND - 470, 360, 100, 12); ctx.fill(); ctx.stroke();
+  font(60); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('STATION 駅', 3400, GROUND - 420);
+  gate(3080, GROUND, step >= 3 ? 1 - prog(t, c3 + 0.2, 0.3) : 1);
+  gate(3300, GROUND, 1);
+  ctx.restore();
+  ctx.save(); ctx.translate(0, camY); street(camX); ctx.restore();
+  ctx.save(); ctx.translate(-camX, camY);
+  // 前を歩く人（カバンを持つ）
+  const walkerX = 1250 + (t - 3) * 60;
+  stick(walkerX + 80, GROUND, 1.05, { arms: 'run', run: t * 9, color: '#495057' });
+  const bagHeld = step < 1;
+  if (bagHeld) bag(walkerX + 120, GROUND - 70, 0.9);
+  else if (step >= 1) bag(400, GROUND, 0.9);                   // カバンは元の場所へ
+  if (step >= 1 && t < c2 + 0.3) mark('?', walkerX + 120, GROUND - 330, 80, '#495057');
+  // カラス
+  if (step < 2) crow(2350, GROUND - 580 + 18, 1, t * 2, -1);
+  else crow(1250, GROUND, 1, t * 25, 1);
+  if (step >= 2 && t < c3 + 0.4) mark('カァ?!', 1250, GROUND - 170, 60, '#1b1b22');
+  // 改札の向こうのカバン（3回目の入れ替わり先）
+  const bag2X = 3500;
+  if (step < 3) { stick(bag2X + 60, GROUND, 1.0, { arms: 'down', color: '#6c757d', look: -1 }); bag(bag2X, GROUND - 70, 0.85); }
+  else { stick(bag2X + 60, GROUND, 1.0, { arms: 'down', color: '#6c757d', look: -1, mouth: 'o' }); bag(2350, GROUND - 560, 0.85); }
+  // 自分
+  const lastClap = [3, c1, c2, c3][step];
+  const clapping = CLAPS.some(c => t > c - 0.12 && t < c + 0.2);
+  let arms = clapping ? 'clap' : 'run';
+  if (t < c1 - 0.15 && t < 3.6) arms = 'panic';
+  if (t > 6.5) arms = 'thumb';
+  const pose = { arms, run: t * 16, mouth: t > 6.5 ? 'smile' : 'o', eyes: 'big', t };
+  if (step === 2) { pose.run = undefined; }
+  stick(me, meY, 1.1, pose);
+  if (t < c1) sweat(me + 50, meY - 270, t);
+  // エフェクト
+  CLAPS.slice(1, 4).forEach((c, i) => { clapFx(P[i + 1] + 60, (i === 1 ? GROUND - 560 : GROUND) - 165, prog(t, c - 0.02, 0.45)); swapRing(P[i + 1], i === 1 ? GROUND - 560 : GROUND, prog(t, c, 0.5)); });
+  if (t > 6.5) mark('✨', me - 90, meY - 300, 70, '#ffb703', 0);
+  ctx.restore();
+  // 時計（遅刻！）
+  const ck = eBack(prog(t, 3.0, 0.3)), cf = 1 - prog(t, 3.9, 0.2);
+  if (ck > 0 && cf > 0) {
+    ctx.save(); ctx.translate(540, 1000); ctx.scale(ck, ck); ctx.globalAlpha = cf;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(0, 0, 120, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 9; line(0, 0, 0, -85); ctx.save(); ctx.rotate(-0.55 + Math.sin(t * 40) * 0.02); line(0, 0, 0, -60); ctx.restore();
+    ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(-95, -100, 34, 0, 7); ctx.arc(95, -100, 34, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    mark('8:29 LATE!', 540, 1180, 80, '#e63946', -0.05);
+  }
+}
+
+function scene2(t){
+  const c = CLAPS[4];
+  const swapped = t >= c + 0.04;
+  sky('#ffb385', '#ffe8d6');
+  house(-40, GROUND, 300, 300, '#cfbaf0'); house(720, GROUND, 320, 320, '#a3c4f3');
+  street(0, { crosswalk: 300 });
+  if (!swapped) {
+    // 横断歩道の上で迫る車
+    const carX = lerp(1500, 840, eInOut(prog(t, 8.0, 0.95)));
+    stick(470, GROUND + 260, 1.15, { arms: t > 8.45 ? 'panic' : 'run', run: t * 8, mouth: 'o', eyes: t > 8.45 ? 'big' : 'n', t, look: 1 });
+    car(carX, GROUND + 330, 1.25, { dir: -1, beam: prog(t, 8.0, 0.3), spin: -t * 20 });
+    // スピード線
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 6;
+    for (let i = 0; i < 5; i++) { const y = GROUND + 120 + i * 40; line(carX + 260, y, carX + 380 + i * 30, y); }
+    ctx.restore();
+    if (t > 8.45) mark('!!', 470, GROUND - 60, 120, '#e63946');
+    clapFx(530, GROUND + 95, prog(t, c - 0.02, 0.5));
+  } else {
+    // 入れ替わった：車の運転席に座っている
+    const k = t - c;
+    const zoom = 1 + eOut(prog(t, c + 0.6, 1.2)) * 0.25;
+    ctx.save(); ctx.translate(540, GROUND + 330); ctx.scale(zoom, zoom); ctx.translate(-540, -(GROUND + 330));
+    car(540, GROUND + 330, 1.05, { dir: 1, driver: true, color: '#e63946' });
+    ctx.restore();
+    // 車がいた場所に一瞬のリング
+    swapRing(540, GROUND + 330, prog(t, c, 0.5));
+    if (k > 0.5) {
+      const q = eBack(prog(t, c + 0.5, 0.3));
+      mark('?', 400, GROUND - 40 + Math.sin(t * 6) * 8, 110 * q, '#8338ec', -0.2);
+      mark('?', 680, GROUND - 80 + Math.cos(t * 6) * 8, 90 * q, '#8338ec', 0.2);
+    }
+    if (k > 0.9) { ctx.save(); ctx.globalAlpha = prog(t, c + 0.9, 0.3); mark('...', 760, GROUND + 60, 60, INK, 0); ctx.restore(); }
+  }
+}
+const SCN_FN = [scene0, scene1, scene2];
+
+// ---------- 字幕・タイトル ----------
+function wrapCenter(lines, y, sz, f, fill, stroke, lw){
+  font(sz, f); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  lines.forEach((l, i) => { const yy = y + i * sz * 1.18; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.strokeText(l, 540, yy); ctx.fillStyle = fill; ctx.fillText(l, 540, yy); });
+}
+function title(t){
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,19,24,0.85)'; rr(60, 70, 960, 150, 28); ctx.fill();
+  font(40, EN); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffb703';
+  ctx.fillText("POV: You Have Todo's", 540, 118);
+  ctx.fillStyle = '#fff'; ctx.fillText('Boogie Woogie in Real Life', 540, 172);
+  ctx.restore();
+}
+function captions(t){
+  const cap = CAPS.find(c => t >= c.t0 && t < c.t1);
+  if (!cap) return;
+  const k = eBack(prog(t, cap.t0, 0.2));
+  ctx.save(); ctx.translate(540, 380); ctx.scale(k, k); ctx.translate(-540, -380);
+  const lines = cap.en.split('\n');
+  let sz = 74;
+  font(sz, EN); while (Math.max(...lines.map(l => ctx.measureText(l).width)) > 960) { sz -= 4; font(sz, EN); }
+  const y0 = 360 - (lines.length - 1) * sz * 0.6;
+  wrapCenter(lines, y0, sz, '#fff', INK, sz * 0.28);
+  wrapCenter([cap.ja], y0 + lines.length * sz * 1.18 + 10, 40, JP, '#ffe66d', INK, 12);
+  ctx.restore();
+}
+
+// ---------- 描画 ----------
+function shakeAt(t){ let s = 0; for (const c of CLAPS) { const d = t - c; if (d >= 0 && d < 0.25) s = Math.max(s, (1 - d / 0.25) * 12); } return s; }
+function renderAt(t){
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  const sc = SCENES.findIndex(s => t >= s.t0 && t < s.t1);
+  const id = sc < 0 ? 2 : sc;
+  const sh = shakeAt(t);
+  ctx.save();
+  if (sh) ctx.translate(Math.sin(t * 90) * sh, Math.cos(t * 70) * sh);
+  // クラップの瞬間に少しズーム
+  const punch = CLAPS.reduce((m, c) => (t >= c && t < c + 0.2) ? Math.max(m, 1 - (t - c) / 0.2) : m, 0);
+  if (punch > 0) { const z = 1 + 0.06 * punch; ctx.translate(540, 1100); ctx.scale(z, z); ctx.translate(-540, -1100); }
+  // 舞台全体を1.25倍（足元が画面の下寄りに来るように）
+  ctx.translate(540, 1920); ctx.scale(1.25, 1.25); ctx.translate(-540, -1920);
+  SCN_FN[id](t);
+  ctx.restore();
+  // 入れ替わりの白フラッシュ
+  for (const c of CLAPS) { const d = t - c; if (d >= 0 && d < 0.14) { ctx.fillStyle = `rgba(255,255,255,${0.85 * (1 - d / 0.14)})`; ctx.fillRect(0, 0, W, H); } }
+  title(t);
+  captions(t);
+}
+window.renderAt = renderAt;
+window.ready3d = true;   // 書き出しスクリプトとの互換（3Dは使わない）
+
+// ---------- フォントとプレビュー ----------
+const ALLTEXT = LINES.map(l => l.en + l.ja).join('') + "POV: You Have Todo's Boogie Woogie in Real Life CLAP! ?! カァ STATION 駅 8:29 LATE! ... ✨ 0123456789";
+window.fontsReady = Promise.all([
+  document.fonts.load(`900 60px 'Noto Sans JP'`, ALLTEXT),
+  document.fonts.load(`400 60px 'Dela Gothic One'`, ALLTEXT),
+]).then(() => document.fonts.ready);
+let playing = false, start = 0, cur = 0;
+const seek = document.getElementById('seek'), tm = document.getElementById('tm');
+function frame(now){
+  if (playing) { cur = (now - start) / 1000; if (cur > DURATION) { cur = 0; start = now; } }
+  renderAt(cur); seek.value = cur / DURATION * 1000; tm.textContent = cur.toFixed(1) + ' / ' + DURATION + 's';
+  requestAnimationFrame(frame);
+}
+document.getElementById('play').onclick = () => { playing = !playing; start = performance.now() - cur * 1000; };
+seek.oninput = () => { cur = seek.value / 1000 * DURATION; start = performance.now() - cur * 1000; };
+window.fontsReady.then(() => { if (!window.EXPORT) requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
