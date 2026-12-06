@@ -60,7 +60,7 @@ const yujiPaint = {
   leg(f, x, w, h) { noise(x, w, h, NAVY2, 0.08, 9); dot(x, '#0c0c18', 0, 10, w, 2); },
 };
 // ---------- 宿儺 ----------
-const SK = '#ecc2a6', SK2 = '#d4a088', BK = '#101014', HAIR = '#b0202a', WH = '#f4f2ee';
+const SK = '#e8cab8', SK2 = '#d4a898', BK = '#101014', HAIR = '#a8403c', WH = '#f4f2ee';
 const sukunaPaint = {
   head(f, x, w, h) {
     dot(x, SK, 0, 0, w, h);
@@ -110,7 +110,33 @@ export function makeChar(paint, scene) {
   scene.add(root); return C;
 }
 export const makeYuji = scene => makeChar(yujiPaint, scene);
-export const makeSukuna = scene => makeChar(sukunaPaint, scene);
+// 宿儺の顔(参考画像): 赤い髪が額を覆い、目は4つ(主の目+その下の小さな目)、頬と顎に黒い紋様。口は描かない。
+function sukunaFace(mask = false) {
+  return tex(32, 32, (x0) => {
+    const SKN = '#e4c8b8', SKS = '#d4ae9e', HR = '#a8403c', HR2 = '#8e302e', HR3 = '#c25a52', EYEW = '#f6eeee', PUP = '#5a0a14', BRW = '#7a3a34', MARK = '#101014';
+    const DARK = new Set([HR, HR2, HR3, PUP, BRW, MARK, '#101014']);
+    const x = mask ? { fillRect: (a, b, c, d) => x0.fillRect(a, b, c, d), set fillStyle(c) { x0.fillStyle = DARK.has(c) ? '#000000' : '#30241e'; } } : x0;
+    dot(x, SKN, 0, 0, 32, 32);
+    // 赤い髪: 額を覆い、右側が長く垂れる(ムラは控えめ)
+    dot(x, HR, 0, 0, 32, 11); dot(x, HR, 8, 11, 13, 3); dot(x, HR, 21, 11, 5, 3); dot(x, HR, 26, 11, 6, 8); dot(x, HR, 0, 11, 5, 1);
+    for (let i = 0; i < 32; i += 5) { dot(x, HR2, i, 3 + (i % 3) * 2, 1, 3); dot(x, HR3, i + 2, 2 + (i % 4), 1, 2); }
+    for (const [cx, w, tip] of [[9, 2, 16], [13, 2, 15], [17, 2, 16], [21, 2, 15], [27, 3, 21]]) for (let j = 13; j < tip; j++) dot(x, HR, cx, j, w, 1);
+    // 眉(赤茶・太く、内側へ下がる)
+    dot(x, BRW, 4, 16, 8, 1); dot(x, BRW, 6, 17, 6, 1); dot(x, BRW, 20, 16, 8, 1); dot(x, BRW, 20, 17, 6, 1);
+    // 主の目(白目が広く、暗い赤の瞳)
+    for (const ex of [5, 19]) { dot(x, '#c0a8a4', ex, 19, 8, 1); dot(x, EYEW, ex, 20, 8, 3); dot(x, EYEW, ex + 1, 23, 6, 1); dot(x, PUP, ex + 3, 20, 2, 3); dot(x, '#ffffff', ex + 3, 20, 1, 1); }
+    // 下の小さな目(外側へずれる)
+    dot(x, EYEW, 2, 25, 6, 2); dot(x, PUP, 4, 25, 2, 2); dot(x, EYEW, 24, 25, 6, 2); dot(x, PUP, 26, 25, 2, 2);
+    // 頬・顎の黒い紋様(階段状・太い)
+    for (const [px, py, w] of [[1, 28, 3], [3, 29, 3], [5, 30, 3], [26, 27, 3], [27, 28, 3], [28, 29, 3], [29, 30, 2]]) dot(x, MARK, px, py, w, 1);
+    dot(x, MARK, 12, 28, 3, 4); dot(x, MARK, 10, 31, 2, 1); dot(x, MARK, 19, 28, 3, 3); dot(x, MARK, 21, 30, 3, 1);
+  });
+}
+export function makeSukuna(scene) {
+  const C = makeChar(sukunaPaint, scene);
+  { const fm = C.head.material[4]; fm.map = sukunaFace(); fm.emissiveMap = sukunaFace(true); fm.emissive = new THREE.Color(0xffffff); fm.needsUpdate = true; }
+  return C;
+}
 
 // ポーズ: Rf/Lf=腕を前に上げる量, Rab/Lab=腕を横に開く量, lr/ll=脚を前に出す量
 export function setPose(C, s) {
