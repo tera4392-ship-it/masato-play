@@ -423,26 +423,24 @@ const tojiPaint = {
 // 甚爾の顔(参考画像の特徴に合わせた32x32): 重い上まぶた・長く垂れる前髪の束・口角の上がった笑み・口元の傷
 function tojiFace() {
   return tex(32, 32, (x) => {
-    const SKN = '#efc2a2', SK_D = '#d6a384', SK_L = '#f8d6b8', HR = '#0a0a14', HR2 = '#141424', LID = '#06040a';
-    dot(x, SKN, 0, 0, 32, 32); dot(x, SK_D, 0, 22, 32, 10); dot(x, SK_L, 8, 9, 16, 3);
-    dot(x, HR, 0, 0, 32, 8); for (let i = 1; i < 32; i += 4) dot(x, HR2, i, 1 + (i % 3), 2, 2);
-    dot(x, HR, 0, 0, 3, 19); dot(x, HR, 29, 0, 3, 19);
-    // 前髪: 細く長く、先がとがって垂れる束(額が見える)
-    const strands = [[3, 3, 19], [7, 3, 15], [10, 3, 18], [13, 2, 14], [16, 3, 17], [19, 2, 13], [22, 3, 18], [25, 3, 15], [28, 3, 19], [5, 2, 12]];
-    strands.forEach(([cx, w, tip]) => { for (let j = 7; j < tip; j++) { const k = (tip - j) / (tip - 7); const ww = Math.max(1, Math.round(w * (0.35 + 0.65 * k))); dot(x, HR, cx - Math.floor(ww / 2), j, ww, 1); } });
-    // 目: 細く鋭いアーモンド形。上まぶたは1ドットの黒い線、外側に少し流れる。白目は2段だけ。
+    const SKN = '#efc2a2', SK_D = '#d6a384', HR = '#0a0a14', HR2 = '#141424', LID = '#06040a';
+    dot(x, SKN, 0, 0, 32, 32);                                   // 顔は上から下まで同じ肌色
+    dot(x, HR, 0, 0, 32, 9); for (let i = 1; i < 32; i += 4) dot(x, HR2, i, 1 + (i % 3), 2, 2);
+    dot(x, HR, 0, 0, 3, 22); dot(x, HR, 29, 0, 3, 22);
+    // 前髪: 長く、先がとがって垂れる束(額が見える)
+    const strands = [[3, 3, 22], [7, 3, 18], [10, 3, 21], [13, 2, 16], [16, 3, 20], [19, 2, 16], [22, 3, 21], [25, 3, 18], [28, 3, 22], [5, 2, 14]];
+    strands.forEach(([cx, w, tip]) => { for (let j = 8; j < tip; j++) { const k = (tip - j) / (tip - 8); const ww = Math.max(1, Math.round(w * (0.35 + 0.65 * k))); dot(x, HR, cx - Math.floor(ww / 2), j, ww, 1); } });
+    // 眉(目の少し上・髪にかかる)
+    dot(x, '#1a1420', 4, 15, 8, 1); dot(x, '#1a1420', 20, 15, 8, 1);
+    // 目: 細く鋭いアーモンド形(位置を下げた)
     for (const [ex, sd] of [[5, 1], [18, -1]]) {
-      dot(x, SK_D, ex, 14, 9, 1);                                   // まぶたのくぼみ
-      dot(x, LID, ex, 15, 9, 1); dot(x, LID, ex + (sd > 0 ? -1 : 9), 16, 1, 1); dot(x, LID, ex + (sd > 0 ? 1 : 6), 14, 2, 1); // 上まぶたと目じり
-      dot(x, '#f4eef0', ex + 1, 16, 7, 1); dot(x, '#e4dce0', ex + 2, 17, 5, 1);            // 白目
-      dot(x, '#0c0a12', ex + 3, 16, 3, 2); dot(x, '#ffffff', ex + 3, 16, 1, 1);            // 虹彩
-      dot(x, '#b98468', ex + 2, 18, 5, 1);                           // 下まぶたの細い影
+      dot(x, SK_D, ex, 17, 9, 1);                                   // まぶたのくぼみ
+      dot(x, LID, ex, 18, 9, 1); dot(x, LID, ex + (sd > 0 ? -1 : 9), 19, 1, 1); dot(x, LID, ex + (sd > 0 ? 1 : 6), 17, 2, 1);
+      dot(x, '#f4eef0', ex + 1, 19, 7, 1); dot(x, '#e4dce0', ex + 2, 20, 5, 1);
+      dot(x, '#0c0a12', ex + 3, 19, 3, 2); dot(x, '#ffffff', ex + 3, 19, 1, 1);
+      dot(x, '#c9967a', ex + 2, 21, 5, 1);
     }
-    dot(x, '#1a1420', 3, 12, 8, 1); dot(x, '#1a1420', 21, 12, 8, 1); // 眉(髪の下)
-    // 鼻(小さな影)
-    dot(x, SK_D, 15, 17, 2, 5); dot(x, '#b98468', 14, 22, 4, 1);
-    // 口: 小さな笑み(右が少し上がる)+歯+右の傷
-    // (口は描かない)
+    dot(x, SK_D, 15, 20, 2, 4); dot(x, '#c9967a', 14, 24, 4, 1);     // 鼻(小さな影)
   });
 }
 export function makeToji(scene) {
