@@ -1,0 +1,5 @@
+node_modules
+out/c/
+out/*_noaudio.mp4
+out/se.wav
+out/l*.txt
