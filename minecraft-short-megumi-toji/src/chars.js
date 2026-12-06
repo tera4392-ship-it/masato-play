@@ -118,18 +118,20 @@ function sukunaFace(mask = false) {
     const x = mask ? { fillRect: (a, b, c, d) => x0.fillRect(a, b, c, d), set fillStyle(c) { x0.fillStyle = DARK.has(c) ? '#000000' : '#30241e'; } } : x0;
     dot(x, SKN, 0, 0, 32, 32);
     // 自分から見て左の頬・目まわりの盛り上がり(縁に影・内側にハイライト)
-    { const BUMP = ['#ad8c7e', '#a58476', '#b6978a', '#9d7c6e', '#c4a69a']; for (let j = 11; j < 32; j++) for (let i = 0; i < 15 + (j % 3 === 0 ? 1 : 0); i++) { const r = Math.abs(Math.sin((i * 3.7 + j * 9.1 + 5) * 127.1) * 43758.5453 % 1); dot(x, BUMP[r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : r < 0.93 ? 3 : 4], i, j); } dot(x, '#d8c4ba', 7, 14, 2, 1); dot(x, '#d8c4ba', 4, 19, 1, 3); dot(x, '#d8c4ba', 11, 25, 3, 1); }
+    { const BUMP = ['#ad8c7e', '#a58476', '#b6978a', '#9d7c6e', '#c4a69a']; for (let j = 11; j < 27; j++) for (let i = (j > 23 ? 2 : 0); i < 15 - (j > 24 ? 3 : 0) + (j % 3 === 0 ? 1 : 0); i++) { const r = Math.abs(Math.sin((i * 3.7 + j * 9.1 + 5) * 127.1) * 43758.5453 % 1); dot(x, BUMP[r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : r < 0.93 ? 3 : 4], i, j); } dot(x, '#d8c4ba', 7, 14, 2, 1); dot(x, '#d8c4ba', 4, 19, 1, 3); dot(x, '#d8c4ba', 11, 25, 3, 1); }
     // 髪: 額を完全に覆うかたまり。下の縁は階段状で、左は高く、中央は低く、右の端は長く垂れる
     const edge = [9, 9, 9, 8, 8, 9, 9, 9, 10, 11, 12, 13, 13, 12, 12, 13, 13, 12, 12, 12, 11, 12, 12, 12, 12, 12, 12, 13, 15, 17, 18, 18];
-    const JAG = [0, 3, 1, 4, 0, 2, 5, 1, 3, 0, 4, 2, 0, 5, 1, 3, 2, 0, 4, 1, 3, 0, 5, 2, 1, 4, 0, 3, 2, 5, 1, 4];
-    edge.forEach((e, cx) => { const jg = JAG[cx % 32]; dot(x, HR, cx, 0, 1, e + Math.floor(jg * 0.8)); });
+    edge.forEach((e, cx) => dot(x, HR, cx, 0, 1, e));
+    // 下の縁に、太く長いとげを並べる(幅3→2→1の三角形。長さはばらばら)
+    const SP = [[1, 4], [4, 6], [7, 3], [10, 7], [13, 4], [16, 8], [19, 5], [22, 7], [25, 4], [28, 8], [30, 6]];
+    SP.forEach(([cx, len]) => { const base = edge[cx] ?? 12; for (let k = 0; k < len; k++) { const w = k < len * 0.4 ? 3 : (k < len * 0.75 ? 2 : 1); dot(x, HR, Math.max(0, cx - (w > 2 ? 1 : 0)), base + k, w, 1); } });
     for (let i = 1; i < 32; i += 4) { dot(x, HR2, i, 3 + (i % 3) * 2, 1, 4); dot(x, HR3, i + 2, 2 + (i % 4), 1, 2); }
     dot(x, HR2, 0, 0, 32, 1);
     // 眉: 太く、外側が高くつり上がる(両側)
     for (let i = 0; i < 9; i++) { const up = Math.floor((8 - i) * 0.4); dot(x, BRW, 3 + i, 16 - up, 1, 2); dot(x, BRW, 20 + i, 16 - Math.floor(i * 0.4), 1, 2); }
     dot(x, LID, 3, 15, 2, 1);
     // 目: 外側がつり上がるつり目(左側は盛り上がりの上)
-    const eye = (ex, dir) => { for (let i = 0; i < 8; i++) { const outer = dir < 0 ? 7 - i : i; const up = dir < 0 ? Math.floor(outer * 0.4) : -Math.floor(outer * 0.4); const top = 20 - up; dot(x, LID, ex + i, top - 1, 1, 1); dot(x, EYEW, ex + i, top, 1, 3); dot(x, '#bba4a0', ex + i, top + 3, 1, 1); } const px = ex + (dir < 0 ? 4 : 2); const pt = 20 - (dir < 0 ? Math.floor(3 * 0.4) : -Math.floor(2 * 0.4)); dot(x, PUP, px, pt, 2, 3); dot(x, '#ffffff', px, pt, 1, 1); };
+    const eye = (ex, dir) => { for (let i = 0; i < 8; i++) { const outer = dir < 0 ? 7 - i : i; const up = Math.floor(outer * 0.4); const top = 20 - up; dot(x, LID, ex + i, top - 1, 1, 1); dot(x, EYEW, ex + i, top, 1, 3); dot(x, '#bba4a0', ex + i, top + 3, 1, 1); } const px = ex + (dir < 0 ? 4 : 2); const pt = 20 - Math.floor((dir < 0 ? 3 : 2) * 0.4); dot(x, PUP, px, pt, 2, 3); dot(x, '#ffffff', px, pt, 1, 1); };
     eye(5, -1); eye(19, 1);
     // 下の小さな目
     dot(x, EYEW, 2, 25, 6, 2); dot(x, PUP, 4, 25, 2, 2); dot(x, EYEW, 24, 25, 6, 2); dot(x, PUP, 26, 25, 2, 2);
