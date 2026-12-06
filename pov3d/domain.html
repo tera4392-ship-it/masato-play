@@ -26,13 +26,13 @@ const CFG = {
   LINES: [
     { t: 0.3, en: "I didn't\nstudy at all...", ja: '全然勉強してない…' },
     { t: 2.2, en: 'Domain\nExpansion!', ja: '領域展開！' },
-    { t: 3.45, en: 'Infinite\ninformation.', ja: '情報が無限に流れ込む。' },
-    { t: 4.85, en: 'Thanks for\nthe answers,\nbro.', ja: '答えありがと。' },
-    { t: 7.05, en: 'Easy\n100.', ja: '余裕の100点。' },
-    { t: 8.45, en: "Wait...\nthere's a\nBACK SIDE?!", ja: '待って…裏面あるの？！' },
+    { t: 3.35, en: 'Infinite\ninformation...\nnobody can move.', ja: '無限の情報で誰も動けない。' },
+    { t: 5.7, en: 'Thanks for\nthe answers,\nbro.', ja: '答え、いただきます。' },
+    { t: 8.2, en: 'Easy\n100.', ja: '余裕の100点。' },
+    { t: 10.15, en: "Wait...\nthere's a\nBACK SIDE?!", ja: '待って…裏面あるの？！' },
   ],
-  DEF_DUR: [1.4, 0.9, 1.1, 1.4, 0.7, 1.6],
-  EXTRA_TEXT: 'MATH TEST PART Name 1234567890=+-x^%A ?!',
+  DEF_DUR: [1.2, 0.9, 1.6, 1.2, 0.7, 1.6],
+  EXTRA_TEXT: "MATH TEST PART Name 1234567890=+-x^%A ?! TIME'S UP",
 };
 </script>
 <script src="common2d.js"></script>
@@ -40,18 +40,18 @@ const CFG = {
 const DURATION = Math.round((LAST_END + 0.45) * 30) / 30;
 LAST.t1 = DURATION;
 const T = {
-  sign: 1.7, signHit: 2.12, expand: 2.75, look: 3.9, write: 5.55, shatter: 6.8, stamp: 7.35, flip: 8.0, flipEnd: 8.4,
+  sign: 1.7, signHit: 2.08, expand: 2.75, look: 5.1, write: 6.8, shatter: 8.0, stamp: 8.45, bell: 9.1, flip: 9.7, flipEnd: 10.1,
 };
 const SCENES = [{ t0: 0, t1: T.expand }, { t0: T.expand, t1: T.shatter }, { t0: T.shatter, t1: DURATION }];
 window.TIMELINE = {
   DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })),
   sfx: [
     { t: 0.05, type: 'tick' }, { t: 1.2, type: 'heart' }, { t: T.signHit, type: 'sign' }, { t: T.expand - 0.75, type: 'revcym' },
-    { t: T.expand, type: 'drop' }, { t: T.expand, type: 'boom' }, { t: 3.3, type: 'data' }, { t: 4.4, type: 'data' },
-    { t: T.write, type: 'scribble' }, { t: T.shatter, type: 'shatter' }, { t: T.stamp, type: 'stamp' },
+    { t: T.expand, type: 'drop' }, { t: T.expand, type: 'boom' }, { t: 3.3, type: 'data' }, { t: 4.6, type: 'data' },
+    { t: T.write, type: 'scribble' }, { t: T.shatter, type: 'shatter' }, { t: T.stamp, type: 'stamp' }, { t: T.bell, type: 'chime' },
     { t: T.flip, type: 'paper' }, { t: T.flipEnd + 0.1, type: 'scratch' }, { t: DURATION - 1.4, type: 'tick' },
   ],
-  bgm: [{ type: 'epic', t0: T.expand, t1: T.shatter }, { type: 'chill', t0: T.shatter + 0.15, t1: T.flipEnd }],
+  bgm: [{ type: 'epic', t0: T.expand, t1: T.shatter }, { type: 'chill', t0: T.shatter + 0.15, t1: T.bell }],
   hits: [{ t: T.expand, amp: 22 }, { t: T.shatter, amp: 14 }, { t: T.stamp, amp: 6 }, { t: T.flipEnd + 0.1, amp: 8 }],
 };
 window.T = T; window.DURATION = DURATION;
@@ -83,6 +83,7 @@ function overlay(t, id){
     }
     ctx.globalAlpha = 1;
   }
+  if (id === 2 && t > T.bell && t < T.flip) mark("TIME'S UP!", 540, 1500, 110 * eBack(prog(t, T.bell, 0.25)), '#1c5fd4', -0.05);
   if (id === 2 && t > T.flipEnd + 0.1) mark('?!', 820, 1050, 140 * eBack(prog(t, T.flipEnd + 0.1, 0.25)), '#e63946');
 }
 function post(t, id){

@@ -84,19 +84,21 @@ function drawPaper(c, w, h, side, fill, stamp){
     c.fillStyle = '#e03131'; c.font = "400 62px 'Dela Gothic One'"; c.textAlign = 'center'; c.fillText('100', 0, 4); c.restore();
   }
 }
-const PC = [document.createElement('canvas'), document.createElement('canvas')];
+const PC = [document.createElement('canvas'), document.createElement('canvas'), document.createElement('canvas')];
 const ptex = PC.map(cv => { cv.width = 600; cv.height = 840; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx; });
 let fontsOk = false; if (window.fontsReady) window.fontsReady.then(() => { fontsOk = true; });
 const pkey = ['', ''];
 function updatePaper(side, fill, stamp){
   const key = `${fontsOk}|${fill.toFixed(3)}|${stamp.toFixed(2)}`;
   if (pkey[side] === key) return; pkey[side] = key;
-  drawPaper(PC[side].getContext('2d'), 600, 840, side, fill, stamp); ptex[side].needsUpdate = true;
+  drawPaper(PC[side].getContext('2d'), 600, 840, side === 2 ? 0 : side, fill, stamp); ptex[side].needsUpdate = true;
 }
 const paper = new THREE.Group(); scene.add(paper);
 const front = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), toon(0xffffff, { map: ptex[0] })); front.rotation.x = -Math.PI / 2; front.position.y = 0.0008; front.receiveShadow = true; paper.add(front);
 const back = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), toon(0xffffff, { map: ptex[1] })); back.receiveShadow = true;
 back.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, -1), V(0, -1, 0))); back.position.y = -0.0008; paper.add(back);
+const NPAPER = V(-1.25, 0.765, -0.12);   // 左隣の人の答案
+const npaper = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), toon(0xffffff, { map: ptex[2] })); npaper.rotation.set(-Math.PI / 2, 0, 0.12); npaper.position.copy(NPAPER); npaper.receiveShadow = true; scene.add(npaper);
 // 鉛筆（右手に持つ）
 const pencil = new THREE.Group();
 { const b = cyl(0.006, 0.006, 0.16, 0xfab005); pencil.add(b); const tip = cyl(0.0005, 0.006, 0.025, 0xf4d6a0); tip.position.y = -0.092; pencil.add(tip); }
@@ -117,27 +119,31 @@ finish((t, id) => {
   if (dom) {
     const up = eInOut(prog(t, T.expand + 0.05, 0.6)), down = eInOut(prog(t, T.write - 0.35, 0.35));
     pitch = lerp(lerp(P0 + 0.12, -0.12, up), P0, down);
-    const lin = eInOut(prog(t, T.look, 0.45)), lout = eInOut(prog(t, T.write - 0.6, 0.35));
-    yaw = Math.sin(t * 0.5) * 0.05 * (1 - down) + 0.8 * lin * (1 - lout);
-    pos.y += 0.04 * up;
+    const lin = eInOut(prog(t, T.look, 0.45)) * (1 - eInOut(prog(t, T.write - 0.45, 0.4)));
+    // のぞく位置：左隣の答案のすぐ横から見下ろす
+    const PK = V(-0.72, 1.15, -0.16), tg = NPAPER.clone().sub(PK);
+    const yawT = Math.atan2(-tg.x, -tg.z), pitT = Math.atan2(tg.y, Math.hypot(tg.x, tg.z));
+    yaw = lerp(Math.sin(t * 0.5) * 0.05 * (1 - down), yawT, lin);
+    pitch = lerp(pitch, pitT, lin);
+    pos.y += 0.04 * up; pos.lerp(PK, lin);
   }
   eye(pos, yaw, pitch, 0);
   // クラスメイト
   mates.forEach((p, i) => {
     const glow = dom && t > T.expand + 0.3;
     p.userData.eyes.forEach(e => { e.material = glow ? eyeGlow : eyeNorm; e.scale.set(glow ? 1.1 : 0.85, glow ? 1.1 : 1.25, 0.5); });
-    const tk = dom ? eInOut(prog(t, T.expand + 0.35, 0.5)) : 0, ps = p.position;
-    p.rotation.y = lerp(Math.PI, Math.atan2(E0.x - ps.x, E0.z - ps.z), tk);
-    p.userData.body.position.y = glow ? 0.03 * Math.sin(t * 2 + i) : 0;
+    p.rotation.y = Math.PI;
+    p.userData.body.position.set(glow ? Math.sin(t * 70 + i) * 0.006 : 0, 0, 0);
+    p.userData.head.rotation.z = glow ? 0.12 * Math.sin(i * 2.3) : 0;
   });
   // 光の粒：みんなの頭 → 自分の頭へ
   parts.visible = dom && t > T.expand + 0.3;
   if (parts.visible) {
-    const me = E0.clone().add(V(0, 0.05, 0.05));
     for (let j = 0; j < NP; j++) {
       const p = mates[j % mates.length], hp = V(); p.userData.head.getWorldPosition(hp);
       const k = (t * (0.45 + hash(j) * 0.4) + hash(j + 77)) % 1;
-      const pt = hp.clone().lerp(me, k); pt.y += Math.sin(k * Math.PI) * (0.4 + hash(j + 5) * 0.5);
+      const a = hash(j + 11) * Math.PI * 2, far = hp.clone().add(V(Math.cos(a) * 3.5, 1.5 + hash(j + 21) * 2, Math.sin(a) * 3.5));
+      const pt = far.lerp(hp, eIn(k)); pt.y += Math.sin(k * Math.PI) * 0.3;
       pt.x += Math.sin(k * 9 + j) * 0.05; pt.z += Math.cos(k * 7 + j) * 0.05;
       const s = Math.sin(k * Math.PI) * (k < 0.92 ? 1 : 0);
       q.setFromEuler(new THREE.Euler(t * 3 + j, t * 2, 0)); m4.compose(pt, q, sc.set(s, s, s)); parts.setMatrixAt(j, m4);
@@ -147,7 +153,7 @@ finish((t, id) => {
   // テスト用紙：答えが埋まる → 100点 → 裏返す
   const fill = id === 0 ? 0 : prog(t, T.write + 0.05, 1.05);
   const stamp = id === 2 ? eOut(prog(t, T.stamp, 0.18)) * (1 + 0.3 * Math.sin(prog(t, T.stamp, 0.3) * Math.PI)) : 0;
-  updatePaper(0, fill, stamp); updatePaper(1, 0, 0);
+  updatePaper(0, fill, stamp); updatePaper(1, 0, 0); updatePaper(2, 1, 0);
   const fk = id === 2 ? eInOut(prog(t, T.flip, T.flipEnd - T.flip)) : 0;
   paper.position.copy(PAPER).add(V(0, Math.sin(fk * Math.PI) * 0.12, 0));
   paper.rotation.set(0, 0, -Math.PI * fk);
@@ -159,8 +165,7 @@ finish((t, id) => {
     const r = eOut(prog(t, T.sign, 0.35)), hit = Math.sin(prog(t, T.signHit, 0.15) * Math.PI) * 0.01;
     const off = dom ? eIn(prog(t, T.expand + 0.1, 0.4)) * 0.4 : 0;
     if (t > T.sign - 0.05) {
-      setHand(arms.R, V(0.035, -0.4 + 0.33 * r - off - hit, -0.52), 'cross', [1.25, -0.25, 0.1]);
-      setHand(arms.L, V(-0.05, -0.42 + 0.33 * r - off - hit, -0.54), 'cross', [1.15, 0.35, -0.1]);
+      setHand(arms.R, V(0.02, -0.42 + 0.34 * r - off - hit, -0.48), 'cross', [1.3, -0.15, 0.05]);
     }
   } else if (dom && t > T.write - 0.4) {
     // 鉛筆で一気に書く
