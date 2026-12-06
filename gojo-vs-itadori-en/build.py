@@ -1,7 +1,7 @@
 """五条 vs 虎杖(v6)を海外ショート向けに再編集する。
 - 約71秒 → 約41秒(見せ場だけをつなぐ)
 - 冒頭0〜3秒: いきなり紫 + 「GOJO vs ITADORI?!」、続けて「WHO WINS?!」
-- ラスト: 日本語の呼びかけをやめ、英語の問いかけ「Who should Gojo fight next? Comment below」
+- ループ: ラストの紫は映さず、その溜めの直前(元動画61.75秒=冒頭の1フレーム目と同じ絵)で切って、冒頭の紫につなぐ
 使い方: python build.py <元動画 gojo_vs_yuji_v6_small.mp4>
 """
 import os, subprocess, sys
@@ -9,7 +9,6 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "out"); os.makedirs(OUT, exist_ok=True)
 SRC = sys.argv[1]
-HOLD = 1.0   # 最後のカットの最終フレームを止めて問いかけを読ませる秒数
 # 元動画から使う区間(秒)。境目はすべて元動画のカットの切り替わり位置
 # 3つ目の値は再生速度(省略時は等速)
 SEG = [
@@ -23,7 +22,7 @@ SEG = [
     (40.18, 43.48, 1.4),  # 蒼のカウンター → 白目 … 1.4倍速
     (45.90, 48.18),  # 五条の領域展開
     (53.35, 56.20),  # 蒼で引き寄せ → 赫 → 虎杖の領域が潰れる
-    (61.05, 66.30),  # 瞬間移動 → 至近距離の紫 → 決着
+    (61.05, 61.75),  # 瞬間移動まで。61.75秒は冒頭の1フレーム目と同じ絵なので、ここで切ると冒頭の紫にループする
 ]
 
 PAGE = """<html><head><link rel=stylesheet href="fonts/dela.css"><link rel=stylesheet href="fonts/noto900.css"><style>
@@ -31,10 +30,8 @@ body{margin:0;width:1080px;height:1920px;background:transparent;font-family:'Del
 .t{position:absolute;left:0;right:0;-webkit-text-stroke:14px #000;paint-order:stroke fill;text-shadow:0 10px 0 #000,0 0 40px rgba(0,0,0,.6);line-height:1.05}
 </style></head><body>%s</body></html>"""
 OVL = {
-    "hook": '<div class=t style="top:250px;font-size:150px">GOJO<div style="font-size:90px;color:#ffd84a">vs</div><span style="color:#ff4a5a;font-size:118px">ITADORI?!</span></div>',
-    "who": '<div class=t style="top:300px;font-size:140px;color:#ffd84a">WHO<br>WINS?! 👀</div>',
-    "cta": '<div class=t style="top:250px;font-size:96px">Who should<br>Gojo fight<br><span style="color:#ffd84a">next?</span></div>'
-           '<div class=t style="top:1350px;font-size:78px;color:#7fe3ff">Comment below 👇</div>',
+    "hook": '<div class=t style="top:1250px;font-size:150px">GOJO<div style="font-size:90px;color:#ffd84a">vs</div><span style="color:#ff4a5a;font-size:118px">ITADORI?!</span></div>',
+    "who": '<div class=t style="top:1300px;font-size:140px;color:#ffd84a">WHO<br>WINS?! 👀</div>',
 }
 
 
@@ -60,7 +57,7 @@ def main():
     starts, t = [], 0.0
     SEG[:] = [(x[0], x[1], x[2] if len(x) > 2 else 1.0) for x in SEG]
     for a, b, sp in SEG: starts.append(t); t += (b - a) / sp
-    total = t + HOLD
+    total = t
     f = []
     for i, (a, b, sp) in enumerate(SEG):
         f.append(f"[0:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{sp}[v{i}]")
@@ -68,22 +65,20 @@ def main():
         f.append(f"[0:a]atrim={a}:{b},asetpts=PTS-STARTPTS,atempo={sp},afade=t=in:d=0.02,afade=t=out:st={d - 0.03:.3f}:d=0.03[a{i}]")
     n = len(SEG)
     f.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac]")
-    f.append(f"[vc]tpad=stop_mode=clone:stop_duration={HOLD}[vp]")
-    f.append(f"[ac]apad=pad_dur={HOLD},afade=t=out:st={total - 0.8:.3f}:d=0.8,loudnorm=I=-14:TP=-1.5:LRA=11[ap]")
+    f.append("[vc]null[vp]")
+    f.append("[ac]loudnorm=I=-14:TP=-1.5:LRA=11[ap]")
     # テロップ: 出る瞬間に少し大きく → 元の大きさ(ポップ)
     def pop(idx, t0, t1, tag, prev):
         f.append(f"[{idx}:v]format=rgba,scale=w='1080*(1+0.15*min(1,max(0,1-(t-{t0})/0.12)))':h=-2:eval=frame[{tag}]")
         f.append(f"[{prev}][{tag}]overlay=x='(W-w)/2':y='(H-h)/2':enable='between(t,{t0},{t1})':eval=frame[{tag}o]")
         return f"{tag}o"
-    cta0 = starts[-1] + (64.3 - SEG[-1][0])
     cur = pop(1, 0.0, starts[1] - 0.02, "h", "vp")
     cur = pop(2, starts[1], starts[2] - 0.02, "w", cur)
-    cur = pop(3, cta0, total, "c", cur)
     f.append(f"[{cur}]null[vout]")
     open(os.path.join(OUT, "filter.txt"), "w").write(";\n".join(f))
     o = lambda k: f"-loop 1 -framerate 60 -t {total:.3f} -i {OUT}/ovl_{k}.png"
     mp4 = os.path.join(OUT, "gojo_vs_itadori_en.mp4")
-    sh(f"ffmpeg -y -loglevel error -i {SRC} {o('hook')} {o('who')} {o('cta')} -filter_complex_script {OUT}/filter.txt "
+    sh(f"ffmpeg -y -loglevel error -i {SRC} {o('hook')} {o('who')} -filter_complex_script {OUT}/filter.txt "
        f"-map [vout] -map [ap] -r 60 -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p "
        f"-ar 44100 -c:a aac -b:a 192k -movflags +faststart -t {total:.3f} {mp4}")
     print("wrote", mp4, round(total, 2), "s; starts", [round(s, 2) for s in starts])
