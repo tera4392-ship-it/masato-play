@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: You Have Inumaki's Cursed Speech in Real Life</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: You Have Inumaki's Cursed Speech in Real Life（棒人間・2D・約14秒・ループ）
+//  最後のカット（口元のアップでジッパーを上げる）が、冒頭の1フレーム目（ジッパーを下ろす前）につながる。
+//  window.renderAt(t) で任意の時刻のフレームを描く（書き出し用）
+// ============================================================
+const W = 1080, H = 1920;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const JP = "'Noto Sans JP', sans-serif";
+const EN = "'Dela Gothic One', 'Noto Sans JP', sans-serif";
+const INK = '#151318';
+const NAVY = '#1f2747';
+const CURSE = '#b44dff';
+
+// ---------- 台本 ----------
+//  curse: 呪言（低い声＋エコー、太い字幕）
+const LINES = [
+  { t: 0.55, en: 'CLEAN UP.', ja: '片付けろ。', curse: true },
+  { t: 1.55, en: '...okay, I could\nget used to this.', ja: '…これ、クセになるかも。' },
+  { t: 3.75, en: 'STOP.', ja: '止まれ。', curse: true },
+  { t: 4.75, en: 'Rule #1:\nnever be late.', ja: 'ルール1：遅刻しない。' },
+  { t: 6.45, en: 'Rule #2: hydrate.', ja: 'ルール2：喉のケア。' },
+  { t: 8.1, en: 'Wait. This is\nchapter NINE?!', ja: '待って、範囲9章まで？！' },
+  { t: 9.95, en: 'DISAPPEAR.', ja: '消えろ。', curse: true },
+  { t: 11.3, en: "...that's not\nwhat I meant.", ja: '…そういう意味じゃない。' },
+  { t: 12.85, en: "Okay. Next time\nI'll just say—", ja: 'よし、次からはこう言う——' },
+];
+const DEF_DUR = [0.8, 1.6, 0.6, 1.4, 1.1, 1.6, 0.9, 1.3, 1.5];
+const CAPS = LINES.map((l, i) => {
+  const d = window.CAP_DURS ? window.CAP_DURS[i] : DEF_DUR[i];
+  return { t0: l.t, t1: l.t + d + 0.3, text: l.en.replace(/\n/g, ' '), en: l.en, ja: l.ja, curse: !!l.curse, idx: i };
+});
+CAPS.forEach((c, i) => { if (CAPS[i + 1]) c.t1 = Math.min(c.t1, CAPS[i + 1].t0); });
+const LAST = CAPS[CAPS.length - 1];
+const LAST_END = LAST.t0 + (window.CAP_DURS ? window.CAP_DURS[LAST.idx] : DEF_DUR[LAST.idx]);
+// 最後はジッパーを上げきったところで終わる（＝冒頭の1フレーム目）
+const ZIP_UP = 0.35;
+const DURATION = Math.round((LAST_END + 0.05 + ZIP_UP) * 30) / 30;
+LAST.t1 = DURATION;
+// 演出の時刻
+const T = {
+  unzip: 0.1, curse1: 0.6, room: 0.95, fly: 1.0,
+  street: 3.0, yellow: 3.25, curse2: 3.8, freeze: 3.85, walk: 4.3,
+  cough: 6.05, spray: [6.5, 6.8], smug: 7.5,
+  cls: 8.0, unzip3: 9.75, curse3: 10.0, whine: 10.25, vanish: 10.35, field: 10.95,
+  close: LAST.t0 - 0.25, zipUp: DURATION - ZIP_UP,
+};
+const SCENES = [{ t0: 0, t1: T.street }, { t0: T.street, t1: T.cls }, { t0: T.cls, t1: T.close }, { t0: T.close, t1: DURATION }];
+const SFX = [
+  { t: T.unzip, type: 'zip' },
+  { t: T.curse1, type: 'curse' }, { t: T.fly, type: 'whoosh' }, { t: T.fly + 0.35, type: 'whoosh' }, { t: T.fly + 0.6, type: 'pop' },
+  { t: T.yellow, type: 'honk' }, { t: T.curse2, type: 'curse' }, { t: T.freeze, type: 'freeze' },
+  { t: T.cough, type: 'cough' }, { t: T.spray[0], type: 'spray' }, { t: T.spray[1], type: 'spray' }, { t: T.smug, type: 'sparkle' },
+  { t: T.cls, type: 'chime' }, { t: T.unzip3, type: 'zip' }, { t: T.curse3, type: 'curse' }, { t: T.whine, type: 'whine' }, { t: T.vanish, type: 'vanish' },
+  { t: T.field + 0.3, type: 'bird' }, { t: T.field + 1.4, type: 'bird' },
+  { t: T.zipUp, type: 'zipup' },
+];
+// BGMを止める区間（消える瞬間〜青空）
+const SILENT = [[T.whine, T.close]];
+window.TIMELINE = { DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })), sfx: SFX, silent: SILENT,
+  hits: [T.curse1, T.curse2, T.curse3].map(t => ({ t, amp: 14 })) };
+
+// ---------- 汎用 ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eOut = k => 1 - Math.pow(1 - clamp(k), 3);
+const eIn = k => Math.pow(clamp(k), 3);
+const eInOut = k => { k = clamp(k); return k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2; };
+const eBack = k => { k = clamp(k); const c = 1.9; return 1 + (c+1)*Math.pow(k-1,3) + c*Math.pow(k-1,2); };
+const prog = (t, a, d) => clamp((t - a) / d);
+const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function font(sz, f = JP){ ctx.font = `900 ${sz}px ${f}`; }
+function line(x1, y1, x2, y2){ ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+// ---------- 呪言の紋様（蛇の目：輪＋瞳＋牙の線） ----------
+function sealMark(x, y, s, glow = 0, flip = 1){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * flip, s);
+  if (glow > 0) { ctx.shadowColor = CURSE; ctx.shadowBlur = 30 * glow; }
+  ctx.strokeStyle = glow > 0 ? `rgb(${lerp(21, 190, glow)},${lerp(19, 90, glow)},${lerp(24, 255, glow)})` : INK;
+  ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.ellipse(0, 0, 3, 6, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(12, -4); ctx.quadraticCurveTo(22, -8, 26, -2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, 4); ctx.quadraticCurveTo(22, 8, 26, 2); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- 棒人間（高い襟つき） ----------
+//  x, y: 足元。p: { arms, run, look, mouth, eyes, collar: 0=閉じ〜1=開き, glow, sit, t, spray }
+function stick(x, y, s, p = {}){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * (p.look || 1), s);
+  ctx.rotate(p.lean || 0);
+  ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const hipY = -95, neckY = -180, shY = -165;
+  if (p.sit) { line(0, hipY, 55, hipY); line(55, hipY, 60, hipY + 60); line(0, hipY, 45, hipY + 10); line(45, hipY + 10, 50, hipY + 65); }
+  else {
+    const r = p.run !== undefined ? Math.sin(p.run) : 0;
+    const k1 = r * 38, k2 = -r * 38;
+    line(0, hipY, k1 * 0.6 + 8, -48); line(k1 * 0.6 + 8, -48, k1 + 10, 0);
+    line(0, hipY, k2 * 0.6 - 8, -48); line(k2 * 0.6 - 8, -48, k2 - 10, 0);
+  }
+  line(0, hipY, 0, neckY);
+  const A = p.arms || 'down';
+  const arm = (ex, ey, hx, hy) => { line(0, shY, ex, ey); line(ex, ey, hx, hy); };
+  if (A === 'down') { arm(-28, -120, -36, -78); arm(28, -120, 36, -78); }
+  else if (A === 'point') { arm(-28, -120, -36, -78); arm(50, -175, 110, -185); }
+  else if (A === 'up') { arm(-35, -205, -50, -250); arm(35, -205, 50, -250); }
+  else if (A === 'run') { const r = Math.sin(p.run || 0); arm(-25 + r * 30, -125, -10 + r * 50, -105); arm(25 - r * 30, -125, 10 - r * 50, -105); }
+  else if (A === 'mouth') { arm(-28, -120, -36, -78); arm(40, -150, 34, -205); }
+  else if (A === 'desk') { arm(-10, -130, 40, -120); arm(15, -135, 70, -125); }
+  else if (A === 'head') { arm(-45, -190, -20, -245); arm(45, -190, 20, -245); }
+  const hy = neckY - 38;
+  // 頭
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(0, hy, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // 髪（淡い色の前髪）
+  ctx.fillStyle = '#e9e3f5'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-36, hy - 8); ctx.quadraticCurveTo(-30, hy - 50, 4, hy - 42); ctx.lineTo(14, hy - 30); ctx.lineTo(22, hy - 44); ctx.lineTo(34, hy - 22); ctx.quadraticCurveTo(30, hy - 46, 0, hy - 44); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 目
+  ctx.fillStyle = INK;
+  const ex = p.eyes === 'big' ? 7 : 5;
+  if (p.eyes === 'smug') { ctx.lineWidth = 5; line(5, hy - 6, 15, hy - 8); line(21, hy - 8, 31, hy - 6); }
+  else { ctx.beginPath(); ctx.arc(10, hy - 6, ex, 0, 7); ctx.arc(26, hy - 6, ex, 0, 7); ctx.fill(); }
+  // 口と紋様（襟が開いているときだけ見える）
+  const c = p.collar || 0;
+  if (c > 0.3) {
+    ctx.lineWidth = 6;
+    if (p.mouth === 'o') { ctx.beginPath(); ctx.arc(19, hy + 16, 7, 0, 7); ctx.stroke(); }
+    else if (p.mouth === 'shout') { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(19, hy + 17, 9, 11, 0, 0, 7); ctx.fill(); }
+    else if (p.mouth === 'smile') { ctx.beginPath(); ctx.arc(19, hy + 8, 11, 0.3, Math.PI - 0.3); ctx.stroke(); }
+    else line(12, hy + 16, 27, hy + 16);
+    sealMark(2, hy + 17, 0.55, p.glow || 0, -1); sealMark(34, hy + 17, 0.55, p.glow || 0, 1);
+  }
+  // 襟（口元を覆う高い襟。開くとジッパーが下がる）
+  const top = lerp(hy + 4, hy + 34, c);
+  ctx.fillStyle = NAVY; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-34, neckY + 12); ctx.lineTo(-36, top + 4); ctx.quadraticCurveTo(0, top - 6, 40, top); ctx.lineTo(36, neckY + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#c9c9d6'; ctx.lineWidth = 3; line(19, top + 2, 19, neckY + 10);
+  ctx.restore();
+}
+
+// マーク（?! など）
+function mark(text, x, y, sz, color = '#e63946', rot = 0.1){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); font(sz, EN); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = sz * 0.18; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = color; ctx.fillText(text, 0, 0); ctx.restore();
+}
+// 呪言の衝撃波（口元から広がる輪＋空気の歪み線）
+function shockwave(x, y, k, power = 1){
+  if (k <= 0 || k >= 1) return;
+  ctx.save(); ctx.translate(x, y);
+  for (let i = 0; i < 3; i++) {
+    const kk = clamp(k * 1.3 - i * 0.15); if (kk <= 0 || kk >= 1) continue;
+    ctx.globalAlpha = (1 - kk) * 0.9; ctx.strokeStyle = i === 0 ? '#fff' : CURSE; ctx.lineWidth = (18 - i * 5) * (1 - kk) + 3;
+    ctx.beginPath(); ctx.ellipse(0, 0, (60 + kk * 900) * power, (40 + kk * 600) * power, 0, 0, 7); ctx.stroke();
+  }
+  ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + 0.2; const r1 = 80 + k * 400 * power, r2 = r1 + 90; line(Math.cos(a) * r1, Math.sin(a) * r1 * 0.7, Math.cos(a) * r2, Math.sin(a) * r2 * 0.7); }
+  ctx.restore();
+}
+// 呪言の文字（画面中央にドンと出る）
+function curseWord(text, t, t0){
+  const k = prog(t, t0, 0.5); if (k <= 0 || k >= 1) return;
+  const s = 1.4 - 0.4 * eOut(k * 3);
+  ctx.save(); ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; ctx.translate(540, 900); ctx.scale(s, s);
+  font(150, EN); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.shadowColor = CURSE; ctx.shadowBlur = 50;
+  ctx.lineWidth = 34; ctx.strokeStyle = '#2a0b45'; ctx.strokeText(text, 0, 0);
+  ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+// ---------- 背景 ----------
+function sky(top = '#7cc8ff', bot = '#e8f7ff', clouds = true){
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(0.65, bot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (!clouds) return;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  for (const [x, y, s] of [[150, 560, 1], [720, 470, 1.3], [430, 760, 0.8]]) { ctx.beginPath(); ctx.arc(x, y, 50 * s, 0, 7); ctx.arc(x + 55 * s, y - 20 * s, 60 * s, 0, 7); ctx.arc(x + 115 * s, y, 48 * s, 0, 7); ctx.fill(); }
+}
+const FLOOR = 1500;
+
+// ---------- 0. アップ（冒頭とラスト：口元のジッパー） ----------
+//  open: 0=閉じ〜1=開き, glow: 紋様の光
+function closeUp(t, open, glow, mouth = 'line'){
+  // 背景：放射線
+  const g = ctx.createRadialGradient(540, 1050, 100, 540, 1050, 1300);
+  g.addColorStop(0, '#fff6e0'); g.addColorStop(1, '#ffc9a8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(540, 1050); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 14;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; line(Math.cos(a) * 520, Math.sin(a) * 520, Math.cos(a) * 1400, Math.sin(a) * 1400); }
+  ctx.restore();
+  const cx = 540, cy = 980, R = 330;
+  // 肩と胴
+  ctx.fillStyle = NAVY; ctx.strokeStyle = INK; ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.moveTo(60, 1980); ctx.quadraticCurveTo(80, 1480, 540, 1420); ctx.quadraticCurveTo(1000, 1480, 1020, 1980); ctx.fill(); ctx.stroke();
+  // 頭
+  ctx.fillStyle = '#fff'; ctx.lineWidth = 18;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.stroke();
+  // 髪
+  ctx.fillStyle = '#e9e3f5'; ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.moveTo(cx - 320, cy - 60); ctx.quadraticCurveTo(cx - 300, cy - 360, cx - 20, cy - 335);
+  ctx.lineTo(cx + 20, cy - 220); ctx.lineTo(cx + 80, cy - 330); ctx.lineTo(cx + 140, cy - 210); ctx.lineTo(cx + 210, cy - 300); ctx.lineTo(cx + 250, cy - 170);
+  ctx.quadraticCurveTo(cx + 330, cy - 250, cx + 320, cy - 60); ctx.quadraticCurveTo(cx + 300, cy - 330, cx, cy - 335); ctx.quadraticCurveTo(cx - 290, cy - 330, cx - 320, cy - 60); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 目
+  ctx.fillStyle = INK; const eb = mouth === 'o' ? 38 : 30;
+  ctx.beginPath(); ctx.arc(cx - 115, cy - 40, eb, 0, 7); ctx.arc(cx + 115, cy - 40, eb, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx - 105, cy - 52, 9, 0, 7); ctx.arc(cx + 125, cy - 52, 9, 0, 7); ctx.fill();
+  // 口と紋様
+  const mY = cy + 165;
+  if (open > 0.4) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.lineCap = 'round';
+    if (mouth === 'shout') { ctx.fillStyle = '#3a0f1e'; ctx.beginPath(); ctx.ellipse(cx, mY, 70, 60, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+    else if (mouth === 'o') { ctx.beginPath(); ctx.arc(cx, mY, 28, 0, 7); ctx.stroke(); }
+    else line(cx - 55, mY, cx + 55, mY);
+    sealMark(cx - 125, mY, 3.0, glow, -1); sealMark(cx + 125, mY, 3.0, glow, 1);
+  }
+  // 襟（ジッパーで開く）
+  const top = lerp(cy + 40, cy + 300, open), v = open * 150;
+  ctx.fillStyle = NAVY; ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 360, 1500); ctx.lineTo(cx - 350, cy + 40); ctx.quadraticCurveTo(cx - 200, cy + 20, cx - 10 - v, cy + 40 - open * 10);
+  ctx.lineTo(cx, top); ctx.lineTo(cx + 10 + v, cy + 40 - open * 10); ctx.quadraticCurveTo(cx + 200, cy + 20, cx + 350, cy + 40); ctx.lineTo(cx + 360, 1500); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // ジッパー
+  ctx.strokeStyle = '#c9c9d6'; ctx.lineWidth = 10; line(cx, top, cx, 1480);
+  ctx.lineWidth = 5; for (let y = top + 20; y < 1470; y += 26) line(cx - 12, y, cx + 12, y);
+  // 引き手と手（引き手の位置＝top）
+  ctx.fillStyle = '#d9d9e3'; ctx.strokeStyle = INK; ctx.lineWidth = 8; rr(cx - 22, top - 10, 44, 70, 10); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 34; ctx.lineCap = 'round'; line(cx + 70, top + 60, 960, 1980);
+  ctx.fillStyle = '#fff'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(cx + 50, top + 40, 62, 0, 7); ctx.fill(); ctx.stroke();
+}
+
+// ---------- 1. 部屋（CLEAN UP） ----------
+const ITEMS = [ // [床の位置x, 色, 種類, 棚の位置x, 棚の段]
+  [130, '#e63946', 'shirt', 640, 0], [300, '#4dabf7', 'book', 700, 1], [420, '#ffb703', 'book', 760, 1], [560, '#2a9d8f', 'shirt', 720, 0],
+  [880, '#8338ec', 'book', 820, 1], [960, '#f4a261', 'sock', 860, 2], [230, '#adb5bd', 'sock', 780, 2], [650, '#e76f51', 'book', 880, 1],
+];
+function item(kind, color, x, y, rot, s = 1){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.fillStyle = color; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  if (kind === 'book') { rr(-30, -40, 60, 80, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-30, -40, 10, 80); }
+  else if (kind === 'shirt') { ctx.beginPath(); ctx.moveTo(-50, -30); ctx.lineTo(-20, -45); ctx.lineTo(20, -45); ctx.lineTo(50, -30); ctx.lineTo(40, -5); ctx.lineTo(28, -12); ctx.lineTo(28, 40); ctx.lineTo(-28, 40); ctx.lineTo(-28, -12); ctx.lineTo(-40, -5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  else { rr(-14, -35, 28, 50, 8); ctx.fill(); ctx.stroke(); rr(-14, 5, 44, 24, 10); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function scene0(t){
+  if (t < T.room) {
+    const open = eInOut(prog(t, T.unzip, 0.35));
+    closeUp(t, open, prog(t, T.curse1 - 0.15, 0.15), t >= T.curse1 ? 'shout' : 'line');
+    shockwave(540, 1145, prog(t, T.curse1, 0.5), 1.2);
+    return;
+  }
+  // 部屋
+  ctx.fillStyle = '#fde4cf'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e9c46a'; ctx.fillRect(0, FLOOR, W, H - FLOOR); ctx.strokeStyle = INK; ctx.lineWidth = 6; line(0, FLOOR, W, FLOOR);
+  // 窓
+  ctx.fillStyle = '#bde0fe'; rr(90, 640, 330, 300, 10); ctx.fill(); ctx.stroke(); line(255, 640, 255, 940); line(90, 790, 420, 790);
+  // 棚（3段）
+  ctx.fillStyle = '#b08968'; ctx.fillRect(590, 760, 380, 740); ctx.strokeRect(590, 760, 380, 740);
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#7f5539'; ctx.fillRect(590, 980 + i * 200, 380, 16); }
+  // ベッドの端
+  ctx.fillStyle = '#a3c4f3'; rr(-40, 1300, 330, 200, 16); ctx.fill(); ctx.stroke();
+  // 物が棚へ飛ぶ
+  ITEMS.forEach(([fx, col, kind, sx, row], i) => {
+    const k = eInOut(prog(t, T.fly + i * 0.06, 0.55));
+    const x0 = fx, y0 = FLOOR + 40 + (i % 3) * 30, x1 = sx, y1 = 960 + row * 200 - 30;
+    const x = lerp(x0, x1, k), y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * 280;
+    const rot = lerp((i % 2 ? 1 : -1) * (0.6 + i * 0.1), 0, k) + Math.sin(k * Math.PI) * 3;
+    if (k > 0 && k < 1) { ctx.save(); ctx.globalAlpha = 0.25; item(kind, col, lerp(x0, x1, k - 0.08), lerp(y0, y1, k - 0.08) - Math.sin((k - 0.08) * Math.PI) * 280, rot, 0.95); ctx.restore(); }
+    item(kind, col, x, y, rot, kind === 'book' && k >= 1 ? 0.95 : 1);
+  });
+  // 自分
+  const done = t > T.fly + 1.0;
+  stick(330, FLOOR + 10, 1.6, { arms: done ? 'up' : 'point', collar: 1, mouth: done ? 'smile' : 'shout', eyes: done ? 'smug' : 'big', glow: 1 - prog(t, T.room, 0.6) });
+  if (done) mark('✨', 560, 1060, 80, '#ffb703', 0);
+  shockwave(380, FLOOR - 390, prog(t, T.room - 0.2, 0.6), 0.8);
+}
+
+// ---------- 2. 通学路（STOP）→ 喉スプレー ----------
+function light(x, y, state){
+  ctx.fillStyle = '#495057'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  ctx.fillRect(x - 10, y, 20, 520); ctx.strokeRect(x - 10, y, 20, 520);
+  rr(x - 50, y - 250, 100, 260, 18); ctx.fill(); ctx.stroke();
+  const cols = [['#e63946', state === 'red'], ['#ffb703', state === 'yellow'], ['#2ecc71', state === 'green']];
+  cols.forEach(([c, on], i) => { ctx.fillStyle = on ? c : '#2b2d31'; if (on) { ctx.shadowColor = c; ctx.shadowBlur = 40; } ctx.beginPath(); ctx.arc(x, y - 200 + i * 80, 30, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke(); });
+}
+function truck(x, y, s, frozen = 0, rot = 0){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(-s, s);
+  if (frozen > 0) { ctx.shadowColor = CURSE; ctx.shadowBlur = 50 * frozen; }
+  ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineJoin = 'round';
+  ctx.fillStyle = '#f1f3f5'; rr(-300, -330, 380, 270, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4dabf7'; ctx.beginPath(); ctx.moveTo(80, -60); ctx.lineTo(80, -260); ctx.lineTo(190, -260); ctx.lineTo(250, -160); ctx.lineTo(250, -60); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d0ebff'; ctx.beginPath(); ctx.moveTo(100, -160); ctx.lineTo(100, -240); ctx.lineTo(180, -240); ctx.lineTo(225, -160); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  for (const wx of [-200, 0, 170]) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(wx, -55, 48, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.arc(wx, -55, 18, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function scene1(t){
+  if (t < T.cough - 0.1) {
+    sky();
+    // 家並みと道路
+    ctx.fillStyle = '#cdeac0'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    ctx.fillRect(-20, 1000, 420, 380); ctx.strokeRect(-20, 1000, 420, 380);
+    ctx.fillStyle = '#ffcad4'; ctx.fillRect(700, 960, 420, 420); ctx.strokeRect(700, 960, 420, 420);
+    ctx.fillStyle = '#d6ccc2'; ctx.fillRect(0, 1380, W, 60); line(0, 1380, W, 1380);
+    ctx.fillStyle = '#5c5f66'; ctx.fillRect(0, 1440, W, 480); line(0, 1440, W, 1440);
+    ctx.fillStyle = '#f8f9fa'; for (let i = 0; i < 7; i++) ctx.fillRect(380 + i * 70, 1460, 42, 460);
+    const st = t < T.yellow ? 'green' : (t < T.freeze ? 'yellow' : 'yellow');
+    light(920, 1380, st);
+    // トラック：右から迫る → STOPで宙に浮いて止まる
+    const fz = t >= T.freeze;
+    const tx = fz ? 860 : lerp(1500, 860, eIn(prog(t, T.yellow, T.freeze - T.yellow)));
+    const lift = fz ? eOut(prog(t, T.freeze, 0.4)) * 120 + Math.sin(t * 3) * 6 : 0;
+    truck(tx, 1760 - lift, 1.15, fz ? 1 : 0, fz ? -0.08 : 0);
+    if (fz) { // 止まった印：紫の輪
+      ctx.save(); ctx.globalAlpha = 0.6; ctx.strokeStyle = CURSE; ctx.lineWidth = 6; ctx.setLineDash([20, 14]);
+      ctx.beginPath(); ctx.ellipse(tx - 60, 1580 - lift, 360, 260, 0, 0, 7); ctx.stroke(); ctx.restore();
+      if (t < T.freeze + 1.2) mark('FROZEN', tx - 60, 1250 - lift, 70, CURSE, -0.06);
+    }
+    // 自分：横断歩道を渡る
+    const wk = prog(t, T.walk, 1.6);
+    const sx = lerp(230, 640, wk), sy = 1760;
+    const walking = t > T.walk && wk < 1;
+    stick(sx, sy, 1.45, { arms: t > T.curse2 - 0.15 && t < T.walk ? 'point' : (walking ? 'run' : 'down'), run: t * 12, collar: t > T.curse2 - 0.3 ? 1 : eInOut(prog(t, T.curse2 - 0.45, 0.15)),
+      mouth: t > T.curse2 - 0.05 && t < T.curse2 + 0.6 ? 'shout' : 'line', eyes: t < T.curse2 ? 'big' : 'n', glow: prog(t, T.curse2 - 0.1, 0.1) * (1 - prog(t, T.curse2 + 0.5, 0.4)) });
+    if (t < T.curse2 && t > T.yellow) mark('!', sx + 80, sy - 380, 110, '#e63946');
+    shockwave(sx + 30, sy - 250 * 1.45, prog(t, T.curse2, 0.6), 1.0);
+    return;
+  }
+  // 喉スプレー：アップ気味
+  sky('#9ad4ff', '#f1f9ff');
+  ctx.fillStyle = '#d6ccc2'; ctx.fillRect(0, 1500, W, 420); ctx.strokeStyle = INK; ctx.lineWidth = 6; line(0, 1500, W, 1500);
+  // ショーウィンドウ（映り込み）
+  ctx.fillStyle = 'rgba(190,225,255,0.8)'; rr(600, 700, 420, 800, 10); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.rect(600, 700, 420, 800); ctx.clip(); ctx.globalAlpha = 0.45;
+  stick(820, 1500, 2.2, { look: -1, arms: t > T.smug ? 'up' : 'mouth', collar: 1, mouth: 'smile', eyes: 'smug' }); ctx.restore();
+  const coughK = t < T.spray[0] - 0.05;
+  stick(330, 1760, 2.4, { arms: 'mouth', collar: 1, mouth: coughK ? 'o' : 'smile', eyes: coughK ? 'big' : 'smug', lean: coughK ? Math.sin(t * 40) * 0.03 : 0 });
+  // スプレー缶（口元の右手に）
+  const hx = 330 + 34 * 2.4, hy = 1760 - 215 * 2.4;
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-0.3);
+  ctx.fillStyle = '#ff6b6b'; ctx.strokeStyle = INK; ctx.lineWidth = 6; rr(-22, -10, 44, 110, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; rr(-12, -34, 24, 26, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; font(22, EN); ctx.textAlign = 'center'; ctx.save(); ctx.rotate(Math.PI / 2); ctx.fillText('THROAT', 45, 7); ctx.restore();
+  ctx.restore();
+  for (const sp of T.spray) { const k = prog(t, sp, 0.35); if (k > 0 && k < 1) { ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#e7f5ff'; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(hx - 30 - k * 120 - i * 8, hy - 40 - i * 6 + Math.sin(i) * 20, 18 + k * 20, 0, 7); ctx.fill(); } ctx.restore(); mark('PSST', hx - 150, hy - 140, 50, '#4dabf7', -0.1); } }
+  if (coughK) mark('*cough*', 300, 1040 + Math.sin(t * 30) * 5, 64, '#6c757d', -0.08);
+  if (t > T.smug) { const q = eBack(prog(t, T.smug, 0.3)); mark('✨', 520, 1000, 90 * q, '#ffb703', 0); mark('✨', 150, 1150, 60 * q, '#ffb703', 0); }
+}
+
+// ---------- 3. 教室 → 校舎が消える → 青空の下に机だけ ----------
+function desk(x, y, s){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 7;
+  ctx.fillStyle = '#c08552'; rr(-150, -230, 300, 26, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#868e96'; ctx.fillRect(-135, -204, 12, 204); ctx.strokeRect(-135, -204, 12, 204); ctx.fillRect(123, -204, 12, 204); ctx.strokeRect(123, -204, 12, 204);
+  // 椅子
+  ctx.fillStyle = '#c08552'; rr(-330, -140, 130, 20, 5); ctx.fill(); ctx.stroke(); rr(-340, -290, 20, 170, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#868e96'; ctx.fillRect(-325, -120, 10, 120); ctx.fillRect(-215, -120, 10, 120);
+  ctx.restore();
+}
+function paper(x, y, s, rot, a = 1){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha = a;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(-70, -90, 140, 180); ctx.strokeRect(-70, -90, 140, 180);
+  ctx.fillStyle = INK; font(16, EN); ctx.textAlign = 'center'; ctx.fillText('FINAL TEST', 0, -65);
+  ctx.fillStyle = '#adb5bd'; for (let i = 0; i < 11; i++) ctx.fillRect(-55, -45 + i * 12, 110 - (i * 37 % 40), 5);
+  ctx.restore();
+}
+function classroom(alpha = 1){
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#e9f5db'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#2d6a4f'; ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 18; ctx.fillRect(110, 760, 860, 360); ctx.strokeRect(110, 760, 860, 360);
+  ctx.fillStyle = '#fff'; font(70, EN); ctx.textAlign = 'center'; ctx.fillText('TEST: CH. 1–9', 540, 880);
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 6; line(260, 970, 820, 970); line(260, 1040, 700, 1040);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(905, 1240, 50, 0, 7); ctx.fill(); ctx.stroke(); line(905, 1240, 905, 1208); line(905, 1240, 930, 1252);
+  ctx.fillStyle = '#d4a373'; ctx.fillRect(0, FLOOR, W, H - FLOOR); ctx.strokeStyle = INK; ctx.lineWidth = 6; line(0, FLOOR, W, FLOOR);
+  // 他の机
+  desk(130, FLOOR + 40, 0.7); desk(980, FLOOR + 40, 0.7);
+  ctx.restore();
+}
+function field(){
+  sky('#3fa9ff', '#e3f4ff');
+  // 地平線と草原
+  ctx.fillStyle = '#95d5b2'; ctx.fillRect(0, 1300, W, H - 1300); ctx.strokeStyle = INK; ctx.lineWidth = 6; line(0, 1300, W, 1300);
+  ctx.fillStyle = '#74c69d'; for (let i = 0; i < 26; i++) { const x = hash(i) * W, y = 1340 + hash(i + 9) * 560; ctx.beginPath(); ctx.ellipse(x, y, 30 + hash(i + 3) * 40, 8, 0, 0, 7); ctx.fill(); }
+}
+function scene2(t){
+  const v = prog(t, T.vanish, 0.6);     // 消えていく
+  const shake = t > T.curse3 && t < T.vanish + 0.4 ? 10 : 0;
+  ctx.save(); if (shake) ctx.translate(Math.sin(t * 90) * shake, Math.cos(t * 77) * shake);
+  if (t >= T.vanish) field();
+  if (v < 1) {
+    if (t < T.vanish) classroom();
+    else {
+      // 校舎が下から上へ光の粒になって消える
+      ctx.save(); const cut = lerp(H, -200, eOut(v));
+      ctx.beginPath(); ctx.rect(0, 0, W, cut); ctx.clip(); classroom(); ctx.restore();
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 140; i++) { const x = hash(i) * W, y0 = cut + hash(i + 50) * 260 - 40, rise = (v * 400) * (0.5 + hash(i + 7)); ctx.globalAlpha = clamp(1 - v) * (0.5 + hash(i + 3) * 0.5); ctx.fillStyle = i % 3 ? '#fff' : '#e3c8ff'; ctx.fillRect(x, y0 - rise, 10 + hash(i + 1) * 16, 10 + hash(i + 1) * 16); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  // 遠くの空に、止めたままのトラック
+  if (t > T.field) { ctx.save(); ctx.globalAlpha = 0.85; truck(860, 1000 + Math.sin(t * 2) * 6, 0.22, 1, -0.08); ctx.restore(); }
+  // 鳥
+  if (t > T.field) { ctx.strokeStyle = INK; ctx.lineWidth = 5; for (let i = 0; i < 3; i++) { const bx = 120 + i * 90 + (t - T.field) * 60, by = 420 + i * 40, f = Math.sin(t * 12 + i) * 12; ctx.beginPath(); ctx.moveTo(bx - 22, by - f); ctx.quadraticCurveTo(bx - 8, by - 12, bx, by); ctx.quadraticCurveTo(bx + 8, by - 12, bx + 22, by - f); ctx.stroke(); } }
+  // 自分の机（消えずに残る）
+  desk(600, FLOOR + 60, 1.25);
+  const sitX = 600 - 330 * 1.25 + 60, seatY = FLOOR + 60 - 140 * 1.25 + 95 * 1.15;
+  const curse = t > T.unzip3;
+  const after = t > T.field;
+  stick(sitX, seatY, 1.15, { sit: true, arms: after ? 'head' : 'desk', collar: curse ? eInOut(prog(t, T.unzip3, 0.12)) : 0,
+    mouth: t > T.curse3 - 0.05 && t < T.curse3 + 0.6 ? 'shout' : (after ? 'o' : 'line'), eyes: 'big', glow: prog(t, T.curse3 - 0.1, 0.1) * (1 - prog(t, T.vanish, 0.5)) });
+  // テスト用紙（消える）
+  if (t < T.vanish) paper(640, FLOOR + 60 - 245 * 1.25, 0.9, -0.1);
+  else if (t < T.vanish + 0.3) { const k = prog(t, T.vanish, 0.3); ctx.fillStyle = '#fff'; for (let i = 0; i < 16; i++) ctx.fillRect(640 + (hash(i) - 0.5) * 200 * k, FLOOR - 260 - k * 160 * hash(i + 4), 10, 10); }
+  if (after) { const q = eBack(prog(t, T.field + 0.4, 0.3)); mark('...', 760, 1050, 90 * q, INK, 0); }
+  // テスト用紙のアップ（9章まで？！）
+  const zk = prog(t, T.cls + 0.25, 0.25), zo = 1 - prog(t, T.unzip3 - 0.25, 0.15);
+  if (zk > 0 && zo > 0 && t < T.vanish) {
+    ctx.save(); ctx.globalAlpha = zo; ctx.translate(540, 1230); ctx.scale(0.72 * eBack(zk), 0.72 * eBack(zk));
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 10; rr(-330, -330, 660, 560, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; font(56, EN); ctx.textAlign = 'center'; ctx.fillText('FINAL TEST', 0, -250);
+    font(38, EN); ctx.fillStyle = '#e63946'; ctx.fillText('RANGE: CHAPTER 1–9', 0, -180);
+    ctx.fillStyle = '#adb5bd'; for (let i = 0; i < 12; i++) ctx.fillRect(-270, -130 + i * 30, 540 - (i * 97 % 160), 12);
+    ctx.restore();
+    if (zk >= 1) mark('?!', 800, 1010, 130 * eBack(prog(t, T.cls + 0.6, 0.3)));
+  }
+  shockwave(sitX + 25, seatY - 250 * 1.15, prog(t, T.curse3, 0.7), 1.6);
+  ctx.restore();
+  // 消える瞬間の白
+  const wf = prog(t, T.whine, 0.1) * (1 - prog(t, T.vanish + 0.05, 0.35));
+  if (wf > 0) { ctx.fillStyle = `rgba(255,255,255,${wf})`; ctx.fillRect(0, 0, W, H); }
+}
+
+// ---------- 4. ラスト：口元のアップ → ジッパーを上げる（＝冒頭の1フレーム目） ----------
+function scene3(t){
+  const open = 1 - eInOut(prog(t, T.zipUp, ZIP_UP - 1 / 30));
+  closeUp(t, open, 0, t < T.zipUp ? 'o' : 'line');
+}
+const SCN_FN = [scene0, scene1, scene2, scene3];
+
+// ---------- 字幕・タイトル ----------
+function wrapCenter(lines, y, sz, f, fill, stroke, lw){
+  font(sz, f); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  lines.forEach((l, i) => { const yy = y + i * sz * 1.18; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.strokeText(l, 540, yy); ctx.fillStyle = fill; ctx.fillText(l, 540, yy); });
+}
+function title(){
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,19,24,0.85)'; rr(60, 70, 960, 150, 28); ctx.fill();
+  font(40, EN); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#c77dff';
+  ctx.fillText("POV: You Have Inumaki's", 540, 118);
+  ctx.fillStyle = '#fff'; ctx.fillText('Cursed Speech in Real Life', 540, 172);
+  ctx.restore();
+}
+function captions(t){
+  const cap = CAPS.find(c => t >= c.t0 && t < c.t1);
+  if (!cap) return;
+  if (cap.curse) curseWord(cap.en.replace('.', ''), t, cap.t0);
+  const k = eBack(prog(t, cap.t0, 0.2));
+  ctx.save(); ctx.translate(540, 380); ctx.scale(k, k); ctx.translate(-540, -380);
+  const lines = cap.en.split('\n');
+  let sz = cap.curse ? 90 : 72;
+  font(sz, EN); while (Math.max(...lines.map(l => ctx.measureText(l).width)) > 960) { sz -= 4; font(sz, EN); }
+  const y0 = 350 - (lines.length - 1) * sz * 0.6;
+  wrapCenter(lines, y0, sz, cap.curse ? '#e0aaff' : '#fff', cap.curse ? '#240046' : INK, sz * 0.28);
+  wrapCenter([cap.ja], y0 + lines.length * sz * 1.18 + 10, 40, JP, '#ffe66d', INK, 12);
+  ctx.restore();
+}
+
+// ---------- 描画 ----------
+const CURSES = [T.curse1, T.curse2, T.curse3];
+function renderAt(t){
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  const sc = SCENES.findIndex(s => t >= s.t0 && t < s.t1);
+  const id = sc < 0 ? SCENES.length - 1 : sc;
+  // 呪言の瞬間：揺れ＋少しズーム（回を追って強く）
+  let sh = 0, z = 0;
+  CURSES.forEach((c, i) => { const d = t - c; if (d >= 0 && d < 0.35) { sh = Math.max(sh, (1 - d / 0.35) * (10 + i * 8)); z = Math.max(z, (1 - d / 0.35) * (0.04 + i * 0.03)); } });
+  ctx.save();
+  if (sh) ctx.translate(Math.sin(t * 90) * sh, Math.cos(t * 70) * sh);
+  if (z) { ctx.translate(540, 1100); ctx.scale(1 + z, 1 + z); ctx.translate(-540, -1100); }
+  // アップ以外の場面は舞台全体を1.25倍（足元が画面の下寄りに来るように）
+  if (!(id === 0 && t < T.room) && id !== 3) { ctx.translate(540, 1920); ctx.scale(1.25, 1.25); ctx.translate(-540, -1920); }
+  SCN_FN[id](t);
+  ctx.restore();
+  // 呪言の瞬間の紫フラッシュ
+  for (const c of CURSES) { const d = t - c; if (d >= 0 && d < 0.12) { ctx.fillStyle = `rgba(200,140,255,${0.55 * (1 - d / 0.12)})`; ctx.fillRect(0, 0, W, H); } }
+  title();
+  captions(t);
+}
+window.renderAt = renderAt;
+window.ready3d = true;   // 書き出しスクリプトとの互換
+
+// ---------- フォントとプレビュー ----------
+const ALLTEXT = LINES.map(l => l.en + l.ja).join('') + "POV: You Have Inumaki's Cursed Speech in Real Life FROZEN PSST THROAT *cough* FINAL TEST RANGE: CHAPTER 1–9 TEST: CH. ?! ... ✨ 0123456789";
+window.fontsReady = Promise.all([
+  document.fonts.load(`900 60px 'Noto Sans JP'`, ALLTEXT),
+  document.fonts.load(`400 60px 'Dela Gothic One'`, ALLTEXT),
+]).then(() => document.fonts.ready);
+let playing = false, start = 0, cur = 0;
+const seek = document.getElementById('seek'), tm = document.getElementById('tm');
+function frame(now){
+  if (playing) { cur = (now - start) / 1000; if (cur > DURATION) { cur = 0; start = now; } }
+  renderAt(cur); seek.value = cur / DURATION * 1000; tm.textContent = cur.toFixed(1) + ' / ' + DURATION.toFixed(1) + 's';
+  requestAnimationFrame(frame);
+}
+document.getElementById('play').onclick = () => { playing = !playing; start = performance.now() - cur * 1000; };
+seek.oninput = () => { cur = seek.value / 1000 * DURATION; start = performance.now() - cur * 1000; };
+window.fontsReady.then(() => { if (!window.EXPORT) requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
