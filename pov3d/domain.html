@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: You Used Domain Expansion on a Test</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: You Used Domain Expansion on a Test（3D・トゥーン調・約12秒・ループ）
+//  白紙のテスト → 指を交差して「領域展開」→ 教室が吹き飛び宇宙空間に → 周りの頭から答えが流れ込む
+//  → 解き終わって元の教室へ → 余裕の100点 → 裏返すと裏面（白紙）→ 冒頭の「全然勉強してない…」に戻る
+// ============================================================
+const CFG = {
+  TITLE: ['POV: You Used Domain', 'Expansion on a Test'], TITLE_COLOR: '#b197fc', HOT: '#b197fc', CAP_Y: 560,
+  LINES: [
+    { t: 0.3, en: "I didn't\nstudy at all...", ja: '全然勉強してない…' },
+    { t: 2.2, en: 'Domain\nExpansion!', ja: '領域展開！' },
+    { t: 3.45, en: 'Infinite\ninformation.', ja: '情報が無限に流れ込む。' },
+    { t: 4.85, en: 'Thanks for\nthe answers,\nbro.', ja: '答えありがと。' },
+    { t: 7.05, en: 'Easy\n100.', ja: '余裕の100点。' },
+    { t: 8.45, en: "Wait...\nthere's a\nBACK SIDE?!", ja: '待って…裏面あるの？！' },
+  ],
+  DEF_DUR: [1.4, 0.9, 1.1, 1.4, 0.7, 1.6],
+  EXTRA_TEXT: 'MATH TEST PART Name 1234567890=+-x^%A ?!',
+};
+</script>
+<script src="common2d.js"></script>
+<script>
+const DURATION = Math.round((LAST_END + 0.45) * 30) / 30;
+LAST.t1 = DURATION;
+const T = {
+  sign: 1.7, signHit: 2.12, expand: 2.75, look: 3.9, write: 5.55, shatter: 6.8, stamp: 7.35, flip: 8.0, flipEnd: 8.4,
+};
+const SCENES = [{ t0: 0, t1: T.expand }, { t0: T.expand, t1: T.shatter }, { t0: T.shatter, t1: DURATION }];
+window.TIMELINE = {
+  DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })),
+  sfx: [
+    { t: 0.05, type: 'tick' }, { t: 1.2, type: 'heart' }, { t: T.signHit, type: 'sign' }, { t: T.expand - 0.75, type: 'revcym' },
+    { t: T.expand, type: 'drop' }, { t: T.expand, type: 'boom' }, { t: 3.3, type: 'data' }, { t: 4.4, type: 'data' },
+    { t: T.write, type: 'scribble' }, { t: T.shatter, type: 'shatter' }, { t: T.stamp, type: 'stamp' },
+    { t: T.flip, type: 'paper' }, { t: T.flipEnd + 0.1, type: 'scratch' }, { t: DURATION - 1.4, type: 'tick' },
+  ],
+  bgm: [{ type: 'epic', t0: T.expand, t1: T.shatter }, { type: 'chill', t0: T.shatter + 0.15, t1: T.flipEnd }],
+  hits: [{ t: T.expand, amp: 22 }, { t: T.shatter, amp: 14 }, { t: T.stamp, amp: 6 }, { t: T.flipEnd + 0.1, amp: 8 }],
+};
+window.T = T; window.DURATION = DURATION;
+
+const STARS = Array.from({ length: 160 }, (_, i) => [hash(i) * W, hash(i + 300) * H, 1 + hash(i + 600) * 3]);
+function background(t, id){
+  if (id !== 1) { ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H); return; }
+  // 領域の中：宇宙のような空間
+  const g = ctx.createRadialGradient(540, 760, 50, 540, 760, 1300);
+  g.addColorStop(0, '#3b1f6e'); g.addColorStop(0.45, '#140a2e'); g.addColorStop(1, '#03020a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(540, 760);
+  for (let i = 0; i < 5; i++) {
+    ctx.rotate(t * 0.25 + i); ctx.strokeStyle = `rgba(177,151,252,${0.25 - i * 0.04})`; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 260 + i * 140, 90 + i * 55, 0, 0, Math.PI * 1.4); ctx.stroke();
+  }
+  ctx.restore();
+  for (const [x, y, r] of STARS) { ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(t * 4 + x)})`; ctx.fillRect(x, y, r, r); }
+}
+const GLYPHS = ['42', 'x=3', '1728', 'A+', '256', '%', '100', '1000', '+', '=', '7', '9'];
+function overlay(t, id){
+  if (id === 1) {
+    // 数字や記号が飛び交う
+    font(48, EN); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < 26; i++) {
+      const k = (t * (0.35 + hash(i) * 0.3) + hash(i + 50)) % 1, a = hash(i + 9) * Math.PI * 2;
+      const r = 900 * (1 - k), x = 540 + Math.cos(a) * r, y = 1000 + Math.sin(a) * r * 0.9;
+      ctx.globalAlpha = Math.sin(k * Math.PI) * 0.8; ctx.fillStyle = i % 3 ? '#9be7ff' : '#d0bfff'; ctx.fillText(GLYPHS[i % GLYPHS.length], x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (id === 2 && t > T.flipEnd + 0.1) mark('?!', 820, 1050, 140 * eBack(prog(t, T.flipEnd + 0.1, 0.25)), '#e63946');
+}
+function post(t, id){
+  // 展開の瞬間：白い円が広がる
+  if (t > T.expand - 0.08 && t < T.expand + 0.45) {
+    const k = prog(t, T.expand - 0.08, 0.5);
+    ctx.fillStyle = `rgba(255,255,255,${1 - k})`; ctx.fillRect(0, 0, W, H);
+  }
+  // 割れて戻る：ガラスが割れるような白い線
+  if (t > T.shatter - 0.05 && t < T.shatter + 0.4) {
+    const k = prog(t, T.shatter - 0.05, 0.45);
+    ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - k)})`; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = `rgba(30,20,60,${1 - k})`; ctx.lineWidth = 6;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + hash(i); let x = 540, y = 960; ctx.beginPath(); ctx.moveTo(x, y); for (let j = 1; j < 5; j++) { x += Math.cos(a + (hash(i * 7 + j) - 0.5)) * 260; y += Math.sin(a + (hash(i * 5 + j) - 0.5)) * 260; ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.restore();
+  }
+}
+window.post = post;
+startPreview();
+</script>
+<script type="module" src="domain.js"></script>
+</body>
+</html>
