@@ -401,7 +401,7 @@ export function makeMegumi(scene) {
   return C;
 }
 // ================= 伏黒甚爾(黒い髪・褐色の腕・白いズボン・暗い紫の肩布・口元の傷) =================
-const TSK = '#ecd0c0', TSK2 = '#cfa898', THAIR = '#121218';
+const TSK = '#ecd0c0', TSK2 = '#cfa898', THAIR = '#0e121e';
 const tojiPaint = {
   head(f, x, w, h) {
     dot(x, TSK, 0, 0, w, h);
@@ -421,9 +421,11 @@ const tojiPaint = {
   leg(f, x, w, h) { noise(x, w, h, '#dcd8ea', 0.05, 67); dot(x, '#bcb8cc', 2, 3, 1, 6); dot(x, '#16161c', 0, 10, w, 2); },
 };
 // 甚爾の顔(参考画像の特徴に合わせた32x32): 重い上まぶた・長く垂れる前髪の束・口角の上がった笑み・口元の傷
-function tojiFace() {
-  return tex(32, 32, (x) => {
-    const SKN = '#efc2a2', SK_D = '#d6a384', HR = '#0a0a14', HR2 = '#141424', LID = '#06040a';
+function tojiFace(mask = false) {
+  return tex(32, 32, (x0) => {
+    const SKN = '#efc2a2', SK_D = '#d6a384', HR = '#0c1020', HR2 = '#1a2234', LID = '#06060c';
+    const DARK = new Set([HR, HR2, LID, '#1a1420', '#0c0a12', '#ffffff']);
+    const x = mask ? { fillRect: (a, b, c, d) => x0.fillRect(a, b, c, d), set fillStyle(c) { x0.fillStyle = DARK.has(c) ? '#000000' : '#2e221a'; } } : x0;
     dot(x, SKN, 0, 0, 32, 32);                                   // 顔は上から下まで同じ肌色
     dot(x, HR, 0, 0, 32, 9); for (let i = 1; i < 32; i += 4) dot(x, HR2, i, 1 + (i % 3), 2, 2);
     dot(x, HR, 0, 0, 3, 24); dot(x, HR, 29, 0, 3, 24);
@@ -445,7 +447,7 @@ function tojiFace() {
 }
 export function makeToji(scene) {
   const C = makeChar(tojiPaint, scene);
-  { const fm = C.head.material[4]; fm.map = tojiFace(); fm.emissive = new THREE.Color(0x1a1410); fm.needsUpdate = true; }
+  { const fm = C.head.material[4]; fm.map = tojiFace(); fm.emissiveMap = tojiFace(true); fm.emissive = new THREE.Color(0xffffff); fm.needsUpdate = true; }
   const pm = new THREE.MeshLambertMaterial({ color: 0x4a2a5a, emissive: 0x1a0c24 }); C.mats.push(pm); const pm2 = new THREE.MeshLambertMaterial({ color: 0x3a1e4c, emissive: 0x12081c }); C.mats.push(pm2);
   const cloth = new THREE.Mesh(new THREE.BoxGeometry(12.4 * PX, 3.4 * PX, 6.6 * PX), pm); cloth.position.set(0, 11.0 * PX, 0); C.torso.add(cloth);
   for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry((4.6 - k * 0.2) * PX, 2.8 * PX, 3.4 * PX), k % 2 ? pm2 : pm); r.position.set((4.2 - k * 1.7) * PX, (9.0 - k * 1.9) * PX, -3.4 * PX); r.rotation.z = 0.5; C.torso.add(r); }
