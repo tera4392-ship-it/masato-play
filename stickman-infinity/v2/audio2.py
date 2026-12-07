@@ -134,7 +134,7 @@ def rewind(d):
     t = t_(0.9)
     f = 2000 * np.exp(-t * 2.5) + 200
     x = bandpass(noise(0.9), 600, 6000) * 0.25 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.15
-    return x * env(len(t), 0.05, 0.8, 1.5) + scratch() * 0.6
+    return mx(x * env(len(t), 0.05, 0.8, 1.5), scratch() * 0.6)
 
 
 def music(name, dur):
