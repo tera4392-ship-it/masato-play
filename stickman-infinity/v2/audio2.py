@@ -286,7 +286,7 @@ SFX = {
     "splash": lambda d: mx(bandpass(noise(0.6), 500, 6000) * env(int(0.6 * SR), 0.005, 0.25, 3) * 0.6, plop()),
     "bonk": lambda d: mx(sfx.kick808(0.2, 300, 150, 1.0) * 0.5, A.clink() * 0.5),
     "wind": bed(lambda d: lowpass(noise(d), 700) * 0.12),
-    "sob_soft": lambda d: A.sob(True), "grab_big": lambda d: punchfx() * 0.8,
+    "sob_soft": lambda d: A.sob(True), "grab_big": lambda d: punchfx() * 0.8, "whistle": lambda d: A.whistle() * 0.7,
     "rewind": rewind, "sub_hit": lambda d: mx(sfx.sub_boom(1.6, 60, 25), lowpass(noise(0.3), 800) * env(int(0.3 * SR), 0.001, 0.1, 4) * 0.5),
     "class_quiet": bed(lambda d: A.silence_room(d) + A.ticks(d) * 0.5),
     "scrub": bed(lambda d: bandpass(noise(min(d, 3)), 1500, 5000) * (0.5 + 0.5 * np.sin(2 * np.pi * 5 * t_(min(d, 3)))) * 0.12),

@@ -1365,11 +1365,264 @@ def s29b_watch(cv, t, d, T, E):
     cv.restore()
 
 
-ORDER = ["s00_omen", "s01_hook", "s02_freeze", "s03_best", "s04_wake", "s05_cantoff", "s05b_perks", "s05c_practice", "s06_late", "s06b_ken",
-         "s07_bullies", "s08_dodge", "s08b_viral", "s08c_roof", "s09_ken", "s10_mom", "s11_truck", "s12_kaiju", "s13_walk",
-         "s13b_taunt", "s14_fight", "s14b_building", "s15_blast", "s16_hero", "s16b_interview", "s17_news", "s18_footage", "s19_face",
-         "s20_sns", "s21_stones", "s21b_class", "s21c_mom", "s21d_hug", "s22_home", "s23_mio", "s24_try", "s25_sorry", "s25b_stone",
-         "s26_second", "s26b_window", "s27_stand", "s28_block", "s28b_flicker", "s28c_grab", "s29_sea", "s29b_watch", "s30_beach", "s31_fist",
+# ======================================================================= EXTRA BEATS (5-min extension)
+@shot(lines=[("N", "Rain? Never got wet.", "雨？　一度も濡れなかった。", 0.3),
+             ("N", "Haircuts, though?", "でも、散髪は？", None),
+             ("N", "...I cut it myself. Badly.", "…自分で切った。ひどい出来で。", None)],
+      gap=0.3, post=0.8, grade="pop",
+      sfx=[(0.0, "rain", 0.8), ("T0+0.5", "sparkle", 1), ("T1+0.5", "stop_soft", 1), ("T1+0.6", "pop", 1),
+           ("T2", "boing", 1), ("T2+0.3", "laugh", 0.7)])
+def s05e_rain(cv, t, d, T, E):
+    T[1] = max(T[1], E[0] + 0.6)
+    k = 0 if t < T[1] - 0.2 else (1 if t < T[2] - 0.2 else 2)
+    st = (0.0, T[1], T[2])[k]
+    tt = t - st
+    cv.save()
+    cam(cv, 1.15 + punch(tt, 0.5 if k else 0.4, 0.09), W / 2, 600)
+    if k == 0:    # everyone soaked, Sora bone dry
+        bg_street(cv, rainy=True, t=t)
+        for i, x in enumerate((360, 1560)):
+            CROWD.draw(cv, x, GROUND, pose("hug_self"), facing=1 if i == 0 else -1, expr="sad", t=t)
+            emote(cv, "sweat", x + 40, 430, 0.3, life=9)
+        J, rg = sora(cv, W / 2, GROUND, pose("pockets", head=-8), t, "smug", facing=1)
+        rain(cv, t, seed=7, n=480, ring=rg, alpha=170)
+    elif k == 1:  # barber's scissors stop at the ring
+        rect(cv, -10, -10, W + 20, H + 20, (230, 236, 246))
+        for i in range(8):
+            rect(cv, -10 + i * 260, 0, 120, GROUND, (210, 220, 236))
+        rect(cv, 560, 160, 800, 380, (200, 225, 245), r=20)                 # mirror
+        rect(cv, -200, GROUND, W + 400, H, (180, 150, 120))
+        chair(cv, 900, facing=1, rgb=(200, 40, 50))
+        J, rg = sora(cv, 900, GROUND, pose("sit"), t, "huh", facing=1, look=0.5)
+        cx, cy, r = rg
+        TEACH.draw(cv, 1340, GROUND, pose("reach"), facing=-1, expr="strain" if tt > 0.5 else "neutral", t=t)
+        kk = ease_out(clamp(tt / 0.5))
+        sx_ = lerp(1240, cx + r + 10, kk) + (math.sin(t * 60) * 4 if tt > 0.5 else 0)
+        sy_ = cy - r * 0.6
+        for a in (-0.35, 0.35):     # scissors
+            cv.drawLine(sx_, sy_, sx_ - 90, sy_ + 90 * a * (1 + 0.5 * math.sin(t * 30)), paint((150, 150, 160), 255, stroke=9))
+            cv.drawCircle(sx_ + 24, sy_ - 24 * a * 2, 16, paint(INK, 255, stroke=6))
+        contact(cv, cx + r, sy_, tt - 0.5, 0.7)
+        emote(cv, "sweat", 1400, 360, tt - 0.6, life=9)
+    else:         # self-cut disaster
+        bg_room(cv)
+        J, rg = sora(cv, W / 2, GROUND, pose("peace"), t, "grin", facing=1, blush=0.4)
+        hx, hy = J["head"]
+        R = J["R"]
+        rnd = random.Random(4)
+        for i in range(11):         # wild uneven tufts
+            a = math.pi * (1.05 + 0.9 * i / 10)
+            ln = R * rnd.uniform(0.3, 1.1)
+            x0, y0 = hx + math.cos(a) * R, hy + math.sin(a) * R
+            cv.drawLine(x0, y0, x0 + math.cos(a) * ln, y0 + math.sin(a) * ln, paint(INK, 255, stroke=10))
+    cv.restore()
+    if k == 0:
+        sticker(cv, "100% DRY", W / 2 + 430, 230, tt - 0.5, size=120, rgb=(140, 210, 255), life=99)
+    elif k == 1:
+        sticker(cv, "ACCESS DENIED", W / 2, 180, tt - 0.5, size=110, rgb=(255, 70, 60), rot=4, life=99)
+    else:
+        sticker(cv, "10/10", W / 2 + 380, 230, tt - 0.1, size=130, rgb=(255, 214, 40), rot=-8, life=99,
+                sub="(it was not)")
+
+
+CHALLENGE = [  # (kind, from_x, from_y, launch, rest_angle_deg)
+    ("pillow", -100, 520, 0.0, 200), ("balloon", 2020, 420, 0.25, -20), ("pie", 2020, 760, 0.5, 15),
+    ("pillow", -100, 300, 0.7, 230), ("ball", 960, -120, 0.85, 270), ("balloon", -100, 820, 1.0, 160),
+    ("pie", 2020, 260, 1.15, -50), ("ball", 2020, 600, 1.3, 5), ("pillow", 1400, -120, 1.4, 300),
+    ("balloon", 500, -120, 1.5, 245), ("pie", -100, 680, 1.6, 180), ("ball", -100, 420, 1.7, 195),
+]
+
+
+def thing(cv, kind, x, y, spin):
+    cv.save()
+    cv.translate(x, y)
+    cv.rotate(spin)
+    if kind == "pillow":
+        rect(cv, -60, -36, 120, 72, (250, 240, 250), r=26)
+        cv.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-60, -36, 120, 72), 26, 26), paint(INK, 255, stroke=5))
+    elif kind == "balloon":
+        cv.drawCircle(0, 0, 38, paint((90, 170, 255)))
+        cv.drawCircle(-12, -12, 10, paint((220, 240, 255)))
+    elif kind == "pie":
+        cv.drawOval(skia.Rect.MakeXYWH(-56, -22, 112, 44), paint((250, 250, 245)))
+        rect(cv, -56, 0, 112, 20, (210, 160, 90), r=6)
+    else:
+        cv.drawCircle(0, 0, 32, paint((240, 80, 70)))
+        cv.drawCircle(0, 0, 32, paint(INK, 255, stroke=5))
+    cv.restore()
+
+
+@shot(lines=[("KEN", "Touch Sora Challenge! Go!", "ソラに触れたら勝ちチャレンジ！　スタート！", 0.2),
+             ("N", "Thirty people. Zero hits.", "30人がかり。命中、ゼロ。", 2.7),
+             ("KEN", "...Respect.", "…リスペクト。")],
+      post=0.7, grade="pop",
+      sfx=[("E0", "whistle", 1)] + [(f"E0+{c[3] + 0.45:.2f}", "stop_soft", 0.45) for c in CHALLENGE]
+          + [("T1", "drop", 1), ("T2", "sparkle", 1)])
+def s08d_challenge(cv, t, d, T, E):
+    T[1] = max(T[1], E[0] + 2.4)
+    go = E[0]
+    bg_gym(cv)
+    cv.save()
+    cam(cv, 1.05 + 0.08 * ease(clamp((t - go) / 2.2)) + punch(t, T[1], 0.1), W / 2, 560)
+    for i, x in enumerate((160, 320, 1640, 1790)):
+        CROWD.draw(cv, x, GROUND, pose("throw" if (t - go) % 0.8 < 0.3 else "cheer"), facing=1 if x < W / 2 else -1,
+                   expr="grin" if t < T[1] else "shock", t=t + i)
+    J, rg = sora(cv, W / 2, GROUND, pose("pockets") if t < T[1] else pose("peace"), t,
+                 "smug" if t < T[1] else "grin", facing=1)
+    cx, cy, r = rg
+    for kind, fx0, fy0, l, ang in CHALLENGE:
+        age = t - go - l
+        if age < 0:
+            continue
+        a = math.radians(ang)
+        tx_, ty_ = cx + math.cos(a) * (r + 40), cy + math.sin(a) * (r + 40)
+        k = ease_out(clamp(age / 0.45))
+        x_, y_ = lerp(fx0, tx_, k), lerp(fy0, ty_, k) - 120 * math.sin(math.pi * k)
+        thing(cv, kind, x_, y_, age * 400 if k < 1 else ang)
+        contact(cv, cx + math.cos(a) * r, cy + math.sin(a) * r, age - 0.45, 0.6)
+    KEN.draw(cv, 1430, GROUND, pose("phone"), facing=-1, expr="grin" if t < T[2] else "shock", t=t)
+    cv.restore()
+    rect(cv, 60, 60, 300, 80, (230, 40, 50), r=16)
+    text(cv, "● LIVE", 210, 118, 50, (255, 255, 255), path=FONT_UI)
+    if t >= go:
+        hits = min(len(CHALLENGE), sum(1 for c in CHALLENGE if t - go - c[3] > 0.45)) * 2 + (6 if t >= T[1] else 0)
+        text(cv, f"THROWN: {min(hits, 30)}", W - 80, 120, 60, (255, 255, 255), path=FONT_UI, align="right", outline=6)
+        speedlines(cv, cx, cy, t, a=0.35 if t < T[1] else 0, rgb=(255, 255, 255))
+    if t >= T[1]:
+        sticker(cv, "0 HITS", W / 2, 230, t - T[1], size=170, rgb=(110, 230, 120), rot=-5, life=99)
+    if t >= T[2]:
+        emote(cv, "sparkle", W / 2 - 160, 330, t - T[2], life=9)
+
+
+@shot(lines=[("N", "Two months.", "2か月。", 1.0),
+             ("N", "No rain. No wind. No hands.", "雨も、風も、人の手も。", None),
+             ("N", "I was forgetting what warm felt like.", "温かいって、どんな感じだったか、忘れかけてた。", None)],
+      pre=1.0, gap=0.6, post=1.4, grade="cold", sfx=[(0.0, "rain", 0.6), ("T1+0.4", "heartbeat", 0.8)])
+def s22b_glass(cv, t, d, T, E):
+    rect(cv, -10, -10, W + 20, H + 20, (24, 28, 44))
+    rect(cv, 360, 120, 1200, 760, (34, 44, 70))                 # window
+    rain(cv, t, seed=11, n=300, x0=360, x1=1560, y0=120, y1=880, alpha=120, wind=0.0)
+    for i in range(14):                                         # drops running down the glass
+        rnd = random.Random(i)
+        x = rnd.uniform(400, 1520)
+        y = 140 + ((rnd.random() * 700 + t * rnd.uniform(40, 120)) % 720)
+        cv.drawCircle(x, y, 7, paint((170, 200, 240), 140))
+    cv.drawRect(skia.Rect.MakeXYWH(360, 120, 1200, 760), paint((90, 80, 70), 255, stroke=28, cap=False))
+    cv.drawLine(960, 120, 960, 880, paint((90, 80, 70), 255, stroke=20))
+    z = 1.0 + 0.5 * ease(clamp(t / d))
+    cv.save()
+    cam(cv, z, 1240, 560)
+    reach = ease(clamp((t - 0.4) / 1.4))
+    hx_, hy_ = lerp(1500, 1262, reach), 560         # the hand stops a finger's width from the glass
+    cv.drawLine(1700, 720, hx_ + 40, hy_ + 30, paint((60, 60, 70), 255, stroke=58))
+    cv.drawLine(1700, 720, hx_ + 40, hy_ + 30, paint((235, 235, 240), 255, stroke=44))
+    cv.drawCircle(hx_ + 10, hy_, 46, paint((235, 235, 240)))
+    cv.drawCircle(hx_ + 10, hy_, 46, paint((60, 60, 70), 255, stroke=7))
+    if reach >= 1:
+        k = 0.5 + 0.5 * math.sin(t * 2.0)
+        cv.drawLine(1236, hy_ - 70, 1236, hy_ + 70, paint((150, 215, 255), 120 + 80 * k, stroke=5, blur=4))
+    cv.restore()
+    vignette(cv, 0.7)
+    if t >= T[1]:
+        sticker(cv, "1 cm", 1240, 380, t - T[1], size=70, rgb=(150, 215, 255), rot=0, life=99)
+
+
+@shot(lines=[("N", "Talk shows. Billboards.", "トーク番組。看板。", 0.3),
+             ("N", "My face on a cereal box.", "シリアルの箱に、僕の顔。", None)],
+      gap=0.3, post=0.9, grade="pop", sfx=[(0.3, "flashpop", 1), ("T0+0.8", "flashpop", 1), ("T1", "pop", 1),
+                                           ("T1+0.2", "sparkle", 1)])
+def s16c_fame(cv, t, d, T, E):
+    T[1] = max(T[1], E[0] + 0.5)
+    k = 0 if t < T[1] - 0.1 else 1
+    tt = t - (0.0 if k == 0 else T[1])
+    rect(cv, -10, -10, W + 20, H + 20, (255, 200, 60) if k == 0 else (120, 200, 255))
+    for i in range(16):
+        a0 = i * math.tau / 16 + t * 0.25
+        poly(cv, [(W / 2, H / 2), (W / 2 + math.cos(a0) * 2400, H / 2 + math.sin(a0) * 2400),
+                  (W / 2 + math.cos(a0 + 0.18) * 2400, H / 2 + math.sin(a0 + 0.18) * 2400)],
+             (255, 220, 110) if k == 0 else (160, 220, 255))
+    cv.save()
+    cam(cv, 1.1 + punch(tt, 0.1, 0.1), W / 2, H / 2)
+    if k == 0:   # billboard
+        rect(cv, 360, 140, 1200, 560, (30, 30, 40), r=12)
+        rect(cv, 380, 160, 1160, 520, (250, 250, 252), r=8)
+        text(cv, "OUR HERO", 1200, 380, 120, (230, 40, 50), path=FONT_TITLE)
+        text(cv, "#UNTOUCHABLE", 1200, 500, 60, (40, 120, 230), path=FONT_UI)
+        BIG.draw(cv, 640, 1020, pose("peace"), facing=1, expr="grin", t=t)
+        rect(cv, 900, 700, 40, 400, (60, 60, 70))
+    else:        # cereal box
+        rect(cv, 660, 90, 600, 760, (240, 80, 60), r=18)
+        cv.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(660, 90, 600, 760), 18, 18), paint(INK, 255, stroke=10))
+        text(cv, "SORA", 960, 220, 140, (255, 230, 60), path=FONT_TITLE, outline=8)
+        text(cv, "FLAKES", 960, 325, 100, (255, 255, 255), path=FONT_TITLE, outline=8)
+        cv.drawCircle(960, 560, 200, paint((255, 240, 200)))
+        WFig(1.1, "hair").draw(cv, 960, 740, pose("peace"), facing=1, expr="smug", t=t)
+        text(cv, "UNTOUCHABLY CRUNCHY", 960, 815, 40, (255, 255, 255), path=FONT_UI)
+    cv.restore()
+    if k == 1:
+        sticker(cv, "SOLD OUT", 1540, 260, tt - 0.2, size=100, rgb=(255, 255, 255), rot=8, life=99, outline=(230, 40, 50))
+    for tf in (0.3, T[0] + 0.8):
+        if tf <= t < tf + 0.1:
+            flash(cv, 0.6 * (1 - (t - tf) / 0.1))
+
+
+@shot(lines=[("N", "Ken kept texting.", "ケンは、ずっとメッセージをくれた。", 1.6),
+             ("N", "I never answered.", "僕は、一度も返さなかった。", None)],
+      pre=1.6, gap=0.7, post=1.2, grade="cold", sfx=[(0.3, "blip", 0.6), (0.9, "blip", 0.6), (1.5, "blip", 0.6),
+                                                       ("T1+0.6", "blip", 0.6)])
+def s25c_texts(cv, t, d, T, E):
+    T[1] = max(T[1], E[0] + 0.9)
+    rect(cv, -10, -10, W + 20, H + 20, (16, 18, 28))
+    msgs = [("KEN: you ok?", (225, 232, 245)), ("KEN: answer me", (225, 232, 245)),
+            ("KEN: sorry for what i said", (225, 232, 245)), ("KEN: idiot", (225, 232, 245)),
+            ("KEN: i'm outside", (225, 232, 245))]
+    n = sum(1 for tf in (0.3, 0.9, 1.5, T[1] + 0.3, T[1] + 0.6) if t >= tf)
+    cv.save()
+    cam(cv, 1.0 + 0.15 * ease(clamp(t / d)), W / 2, H / 2)
+    phone(cv, W / 2, H / 2 + 20, msgs[:n], t, title="KEN")
+    cv.restore()
+    vignette(cv, 0.7)
+    if t >= T[1]:
+        text(cv, "Read", W / 2 + 200, H / 2 + 400, 30, (160, 160, 170), 200, path=FONT_UI)
+
+
+@shot(lines=[("N", "All that teleport practice?", "あの瞬間移動の練習？", 0.3),
+             ("N", "This time, I didn't miss once.", "今度は、一回も外さなかった。", None)],
+      gap=0.2, post=0.4, music="tension",
+      sfx=[(0.35, "blip", 1), (0.8, "blip", 1), (1.25, "blip", 1), ("T1", "blip", 1), ("T1+0.45", "blip", 1),
+           ("E1", "stop_soft", 0.8)])
+def s26c_dash(cv, t, d, T, E):
+    T[1] = max(T[1], 1.6)
+    hops = [0.35, 0.8, 1.25, T[1], T[1] + 0.45]
+    i = sum(1 for h in hops if t >= h)
+    gradient_bg(cv, (40, 44, 70), (150, 110, 100))
+    xs = [1800, 1500, 1220, 960, 740, 560]
+    cv.save()
+    cam(cv, 1.0 + punch(t - (hops[i - 1] if i else 0), 0.0, 0.07), W / 2, 600)
+    city_skyline(cv, GROUND - 20, t, lit=0.2, seed=8)
+    rect(cv, -400, GROUND - 20, W + 800, H, (60, 60, 72))
+    shelter(cv, 170, 880, w=360, h=300, t=t)
+    x = xs[min(i, len(xs) - 1)]
+    y = GROUND - 300 + 60 * math.sin(i * 1.7)
+    for j in range(i):        # after-images along the path
+        a = 90 * (1 - (t - hops[j]) / 0.4)
+        if a > 0:
+            WFig(S).draw(cv, xs[j], GROUND - 300 + 60 * math.sin(j * 1.7), pose("run_fwd"), facing=-1, alpha=a,
+                         expr="determined", t=t)
+    J, rg = sora(cv, x, y, pose("run_fwd"), t, "determined", facing=-1)
+    if i:
+        blip(cv, x, y - 150, t - hops[i - 1])
+    cv.restore()
+    hlines(cv, t * 2, 0.5, (255, 255, 255))
+    if t >= T[1]:
+        sticker(cv, "0 MISSES", W / 2 + 300, 220, t - T[1], size=120, rgb=(110, 230, 120), rot=-6, life=99)
+
+
+ORDER = ["s00_omen", "s01_hook", "s02_freeze", "s03_best", "s04_wake", "s05_cantoff", "s05b_perks", "s05c_practice", "s06_late", "s06b_ken", "s05e_rain",
+         "s07_bullies", "s08_dodge", "s08b_viral", "s08d_challenge", "s08c_roof", "s09_ken", "s10_mom", "s11_truck", "s12_kaiju", "s13_walk",
+         "s13b_taunt", "s14_fight", "s14b_building", "s15_blast", "s16_hero", "s16c_fame", "s16b_interview", "s17_news", "s18_footage", "s19_face",
+         "s20_sns", "s21_stones", "s21b_class", "s21c_mom", "s21d_hug", "s22_home", "s22b_glass", "s23_mio", "s24_try", "s25_sorry", "s25b_stone", "s25c_texts",
+         "s26_second", "s26b_window", "s26c_dash", "s27_stand", "s28_block", "s28b_flicker", "s28c_grab", "s29_sea", "s29b_watch", "s30_beach", "s31_fist",
          "s32_hospital", "s32b_hug", "s33_after", "s34_title"]
 SHOTS.sort(key=lambda s: ORDER.index(s["name"]))
 
