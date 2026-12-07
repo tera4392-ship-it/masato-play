@@ -33,7 +33,7 @@ import voice  # noqa: E402
 FPS = 30
 INK = (24, 24, 28)
 voice.VOICES["HERO"] = ("am_puck", 1.12, 1.0)      # same voice family as Sora
-voice.VOICES["JUDGE"] = ("bm_george", 0.9, 0.84)   # slow, low
+voice.VOICES["JUDGE"] = ("bm_george", 1.02, 0.84)   # slow, low
 
 MOM = WFig(3.4, "mom")
 MOM_Y = 1240
@@ -45,6 +45,7 @@ LINES = [
     ("L1", "HERO", "Wait... Domain open: Supreme Court of Excuses!", "待って…領域、開廷！　言い訳最高裁！"),
     ("L2", "HERO", "The dog ate my homework, Your Honor!", "裁判長、宿題は犬が食べました！"),
     ("L3", "JUDGE", "Guilty.", "有罪。"),
+    ("L3b", "JUDGE", "Confiscation!", "没収！"),
     ("L4", "HERO", "Yes, it worked!", "よっしゃ、効いた！"),
     ("L5", "HERO", "...Wait, where did my phone go?!", "…待って、スマホどこ行った！？"),
 ]
@@ -66,12 +67,15 @@ def layout():
     T["L1"] = 0.75
     E["L1"] = T["L1"] + d["L1"]
     P["court"] = E["L1"] + 0.15                   # domain opens right after the incantation
-    T["L2"] = P["court"] + 1.15
+    T["L2"] = P["court"] + 0.95
     E["L2"] = T["L2"] + d["L2"]
     P["slam"] = E["L2"] + 0.3
     T["L3"] = P["slam"] + 0.05
     E["L3"] = T["L3"] + d["L3"]
-    P["home"] = E["L3"] + 1.0                     # domain collapses
+    T["L3b"] = E["L3"] + 0.12
+    E["L3b"] = T["L3b"] + d["L3b"]
+    P["conf"] = T["L3b"] + 0.05
+    P["home"] = E["L3b"] + 0.65                    # domain collapses
     T["L4"] = P["home"] + 0.55
     E["L4"] = T["L4"] + d["L4"]
     P["look"] = E["L4"] + 0.15                    # glance at the desk
@@ -282,7 +286,8 @@ def court(cv, t):
             return
         shockwave(cv, W / 2, 1000, t - slam, (255, 230, 120), size=1200)
         sticker(cv, "GUILTY!", W / 2, 250, t - slam, size=230, rgb=(225, 30, 40), rot=-6, life=99)
-        sticker(cv, "CONFISCATION!", W / 2, 600, t - slam - 0.35, size=110, rgb=(255, 214, 40), rot=4, life=99)
+        sticker(cv, "CONFISCATION!", W / 2, 600, t - P["conf"], size=120, rgb=(255, 214, 40), rot=4, life=99,
+                sub="(= TAKEN AWAY!)")
     # collapse back to reality
     if t >= P["home"] - 0.25:
         flash(cv, clamp((t - (P["home"] - 0.25)) / 0.25))
@@ -382,11 +387,12 @@ def soundtrack(total, path):
         dict(lines=[LINES[0]], clips=[CLIPS["L1"]], T=[T["L1"]], E=[E["L1"]], start=0.0, dur=P["court"],
              music="tension", sfx=[(0.05, "knock", 1), (0.1, "huh", 0.6), (T["L1"] + 0.5, "sparkle", 1),
                                    (P["court"] - 1.2, "charge", 0.8)]),
-        dict(lines=LINES[1:3], clips=[CLIPS["L2"], CLIPS["L3"]], T=[T["L2"] - P["court"], T["L3"] - P["court"]],
-             E=[E["L2"] - P["court"], E["L3"] - P["court"]], start=P["court"], dur=P["home"] - P["court"],
+        dict(lines=LINES[1:4], clips=[CLIPS["L2"], CLIPS["L3"], CLIPS["L3b"]],
+             T=[T["L2"] - P["court"], T["L3"] - P["court"], T["L3b"] - P["court"]],
+             E=[E["L2"] - P["court"], E["L3"] - P["court"], E["L3b"] - P["court"]], start=P["court"], dur=P["home"] - P["court"],
              music="battle", sfx=[(0.0, "boom", 1), (0.0, "sub_hit", 1), (P["slam"] - P["court"], "bonk", 1.4),
-                                  (P["slam"] - P["court"], "sub_hit", 1.2), (P["slam"] - P["court"] + 0.35, "pop", 1)]),
-        dict(lines=LINES[3:], clips=[CLIPS["L4"], CLIPS["L5"]], T=[T["L4"] - P["home"], T["L5"] - P["home"]],
+                                  (P["slam"] - P["court"], "sub_hit", 1.2), (P["conf"] - P["court"] - 0.05, "bonk", 1.1), (P["conf"] - P["court"], "pop", 1)]),
+        dict(lines=LINES[4:], clips=[CLIPS["L4"], CLIPS["L5"]], T=[T["L4"] - P["home"], T["L5"] - P["home"]],
              E=[E["L4"] - P["home"], E["L5"] - P["home"]], start=P["home"], dur=total - P["home"],
              music="pop", sfx=[(0.0, "flashpop", 1), (0.2, "sparkle", 1), (T["L4"] - P["home"], "pop", 1),
                                (T["L5"] - P["home"], "scratch", 1), (T["L5"] - P["home"] + 0.1, "huh", 0.8)]),
