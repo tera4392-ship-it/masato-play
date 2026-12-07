@@ -84,7 +84,7 @@ def layout():
     P["end"] = E["L5"] + 0.8
     SCREEN[0] = (0.1, P["court"] - 0.1) + SCREEN[0][2:]
     SCREEN.append((P["slam"], P["home"] - 0.05, "GUILTY! CONFISCATION!", "有罪！　没収！"))
-    SCREEN.append((T["L5"], P["end"], "WAIT... MY PHONE?!", "待って…スマホは！？"))
+    SCREEN.append((T["L5"], P["end"] - END_CARD, "WAIT... MY PHONE?!", "待って…スマホは！？"))
     return P["end"]
 
 
@@ -336,9 +336,20 @@ def home(cv, t):
         flash(cv, 1 - lt / 0.25)
 
 
+END_CARD = 0.3     # seconds: the creator's thumbnail art closes the video
+_card = None
+
+
 def frame(surface, t):
+    global _card
     cv = surface.getCanvas()
     cv.clear(skia.Color(0, 0, 0))
+    n = int(P["end"] * FPS)
+    if t >= (n - round(END_CARD * FPS) - 0.5) / FPS:
+        if _card is None:
+            _card = skia.Image.open(os.path.join(HERE, "end_card.png"))
+        cv.drawImageRect(_card, skia.Rect.MakeWH(W, H))
+        return
     if t < P["court"]:
         hook(cv, t)
     elif t < P["home"]:

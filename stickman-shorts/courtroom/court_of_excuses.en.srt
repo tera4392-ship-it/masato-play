@@ -31,6 +31,6 @@ Yes, it worked!
 ...Wait, where did my phone go?!
 
 9
-00:00:11,616 --> 00:00:13,860
+00:00:11,616 --> 00:00:13,560
 [On screen] WAIT... MY PHONE?!
 
