@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "anim"))
 from engine import (FONT_TITLE, FONT_UI, H, W, building, clamp, ease, ease_in, ease_out, flash, gradient_bg,  # noqa
                     infinity_ring, kaiju, lerp, paint, poly, pose, rain, rect, seg, text, vignette, walk)
 from scenes import (bg_class, bg_dining, bg_gym, bg_hall, bg_room, bg_street, chair, city_skyline, clock,  # noqa
-                    footage, sea_window, shelter, stone, bg_memorial, fight_bg)
+                    footage, sea_window, shelter, stone, bg_memorial, fight_bg, bg_ruins)
 from fx import (WFig, arrow_label, blip, burst, cam, contact, emote, grade_layer, hlines, impact, punch,  # noqa
                 ring, shake_amt, shake_xy, shockwave, speedlines, sticker)
 
@@ -86,6 +86,60 @@ def phone(cv, x, y, items, t, flip=None, title="#SORA"):
             break
         rect(cv, x - 220, yy, 440, 76, (rgb[0], rgb[1], rgb[2]), r=14)
         text(cv, s, x - 200, yy + 50, 32, (30, 30, 36), path=FONT_UI, align="left")
+
+
+def glitch(cv, t, amt=1.0, seed=0):
+    """VHS-style tear: colour-shifted strips and dropouts."""
+    if amt <= 0:
+        return
+    rnd = random.Random(int(t * 30) + seed)
+    for _ in range(int(6 * amt)):
+        y = rnd.uniform(0, H)
+        h = rnd.uniform(4, 40)
+        rect(cv, rnd.uniform(-200, 200), y, W, h, rnd.choice([(255, 40, 120), (40, 230, 255), (255, 255, 255)]),
+             rnd.uniform(40, 120) * amt)
+    if rnd.random() < 0.15 * amt:
+        rect(cv, 0, 0, W, H, (0, 0, 0), 200)
+
+
+@shot(lines=[("N", "If you'd told me how this would end...", "もし、あの時の僕に、こうなるって教えてやれたら…", 1.6),
+             ("N", "I wouldn't have believed you.", "きっと、信じなかったと思う。")],
+      pre=1.6, gap=0.6, post=1.6, music="omen",
+      sfx=[(0.0, "rain", 1), (0.2, "heartbeat", 1), ("E0+0.1", "sub_hit", 1), ("E0+0.1", "heartbeat", 1),
+           ("E1+0.2", "heartbeat", 1), ("E1+0.9", "rewind", 1)])
+def s00_omen(cv, t, d, T, E):
+    rew = E[1] + 0.9
+    flashes = [(E[0] + 0.1, "37"), (T[1] + 0.5, "mio"), (E[1] + 0.3, "beam")]
+    cv.save()
+    pushed = grade_layer(cv, "cold")
+    cam(cv, 1.0 + 0.18 * ease(clamp(t / rew)), W / 2, 640)
+    bg_ruins(cv, t)
+    J, rg = sora(cv, W / 2, GROUND, pose("slump", head=26), t, "empty", facing=-1)
+    rain(cv, t, seed=2, n=520, ring=rg, alpha=140)
+    if pushed:
+        cv.restore()
+    cv.restore()
+    vignette(cv, 0.75)
+    for ft, kind in flashes:           # subliminal flash-forwards (4 frames)
+        if ft <= t < ft + 0.14:
+            rect(cv, -10, -10, W + 20, H + 20, (8, 6, 10))
+            if kind == "37":
+                text(cv, "DEATH TOLL: 37", W / 2, H / 2 + 50, 150, (220, 30, 40), path=FONT_TITLE)
+            elif kind == "mio":
+                WFig(S * 1.6, "ribbon").draw(cv, W / 2, 1100, pose("cry"), facing=1, expr="mad_cry", t=t)
+            else:
+                cv.drawLine(0, 520, W, 560, paint((230, 240, 255), 255, stroke=260, blur=20))
+                shelter(cv, 760, 900, w=420, h=360, alpha=120)
+            glitch(cv, t, 1.0, seed=3)
+    if t >= rew:                       # tape rewind into the story
+        k = seg(t, rew, d)
+        glitch(cv, t, 1.5)
+        hlines(cv, t * 3, 1.0, (255, 255, 255))
+        text(cv, "◀◀ REWIND", 160, 120, 70, (255, 255, 255), 255 * (0.5 + 0.5 * math.sin(t * 20)), path=FONT_UI,
+             align="left", outline=6)
+        flash(cv, k * 0.3)
+    elif int(t * 1.5) % 2 == 0:
+        text(cv, "● REC", 140, 110, 44, (230, 40, 40), 200, path=FONT_UI, align="left")
 
 
 # ======================================================================= HOOK
@@ -1311,7 +1365,7 @@ def s29b_watch(cv, t, d, T, E):
     cv.restore()
 
 
-ORDER = ["s01_hook", "s02_freeze", "s03_best", "s04_wake", "s05_cantoff", "s05b_perks", "s05c_practice", "s06_late", "s06b_ken",
+ORDER = ["s00_omen", "s01_hook", "s02_freeze", "s03_best", "s04_wake", "s05_cantoff", "s05b_perks", "s05c_practice", "s06_late", "s06b_ken",
          "s07_bullies", "s08_dodge", "s08b_viral", "s08c_roof", "s09_ken", "s10_mom", "s11_truck", "s12_kaiju", "s13_walk",
          "s13b_taunt", "s14_fight", "s14b_building", "s15_blast", "s16_hero", "s16b_interview", "s17_news", "s18_footage", "s19_face",
          "s20_sns", "s21_stones", "s21b_class", "s21c_mom", "s21d_hug", "s22_home", "s23_mio", "s24_try", "s25_sorry", "s25b_stone",

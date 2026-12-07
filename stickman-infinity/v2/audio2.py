@@ -118,6 +118,25 @@ def night_music(dur):
     return A.reverb(x, 2.6, 0.4)
 
 
+def omen_music(dur):
+    """Dark drone + a slow, dissonant music-box figure with long reverb."""
+    t = t_(dur)
+    x = sfx.drone(dur, 36.7, 0.7) * 0.22 + A.pad([hz(-33), hz(-32), hz(-28)], dur, 400) * 2.2
+    box = np.zeros(len(t))
+    for i, (st, n) in enumerate(((0.4, 12), (1.6, 11), (2.8, 7), (4.0, 6), (5.4, 12), (6.6, 11), (7.8, 3))):
+        if st < dur - 0.5:
+            add(box, A.piano(hz(n + 12), 2.5, 0.45), int(st * SR))
+    x += A.reverb(box, 3.5, 0.6)
+    return x * np.minimum(1, t / 1.0)
+
+
+def rewind(d):
+    t = t_(0.9)
+    f = 2000 * np.exp(-t * 2.5) + 200
+    x = bandpass(noise(0.9), 600, 6000) * 0.25 + np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.15
+    return x * env(len(t), 0.05, 0.8, 1.5) + scratch() * 0.6
+
+
 def music(name, dur):
     if name == "pop":
         return pop_music(dur)
@@ -125,6 +144,8 @@ def music(name, dur):
         return hype_music(dur)
     if name == "hero":
         return A.hero_theme(dur) * 1.2
+    if name == "omen":
+        return omen_music(dur)
     if name == "tension":
         return tension_music(dur)
     if name == "battle":
@@ -266,6 +287,7 @@ SFX = {
     "bonk": lambda d: mx(sfx.kick808(0.2, 300, 150, 1.0) * 0.5, A.clink() * 0.5),
     "wind": bed(lambda d: lowpass(noise(d), 700) * 0.12),
     "sob_soft": lambda d: A.sob(True), "grab_big": lambda d: punchfx() * 0.8,
+    "rewind": rewind, "sub_hit": lambda d: mx(sfx.sub_boom(1.6, 60, 25), lowpass(noise(0.3), 800) * env(int(0.3 * SR), 0.001, 0.1, 4) * 0.5),
     "class_quiet": bed(lambda d: A.silence_room(d) + A.ticks(d) * 0.5),
     "scrub": bed(lambda d: bandpass(noise(min(d, 3)), 1500, 5000) * (0.5 + 0.5 * np.sin(2 * np.pi * 5 * t_(min(d, 3)))) * 0.12),
 }
