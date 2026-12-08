@@ -15,7 +15,7 @@ from sfx import SR, add
 
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf"
 fx.FONT_TITLE = FONT
-W, H, FPS, T = 1080, 1920, 30, 14.0
+W, H, FPS, T = 1080, 1920, 30, 11.8
 GROUND = 1340
 FX_, FY_ = 280, GROUND
 PX, PY, PW, PH = 600, 740, 330, 600          # phone
@@ -200,7 +200,7 @@ def frame(surf, t):
     J = hero.draw(cv, FX_, FY_, p, 1, 0, lift, 255, expr, t, look, None, "hair")
     headband(cv, J, t)
     # sword
-    if 3.6 <= t < 11.6:
+    if 3.6 <= t < T + 1:
         if t < 5.4:
             ang = lerp(-170, -150, ease(clamp((t - 3.6) / 0.4))) + math.sin(t * 10) * 2
         elif t < SLASH_T:
@@ -209,7 +209,7 @@ def frame(surf, t):
             ang = lerp(-162, 60, ease_out((t - SLASH_T) / 0.14))
         else:
             ang = 60 + 6 * math.sin(t * 2) * 0 - 20 * ease(clamp((t - SLASH_T - 0.14) / 1.5))
-        a = 255 if t < 11.0 else 255 * (11.6 - t) / 0.6
+        a = 255
         sc = 0.3 + 0.7 * ease_out(clamp((t - 3.6) / 0.25))
         sword(cv, J["hr"], ang, a, sc)
         if t < 3.9:
@@ -235,18 +235,13 @@ def frame(surf, t):
         cv.drawRect(skia.Rect.MakeWH(W, H), paint((10, 10, 12)))
         cv.drawLine(0, 0, W, H, paint((255, 255, 255), 255, stroke=40))
     # --- screen-space overlays
-    if t < 3.2:
-        sticker(cv, "POV: YOU HAVE", 540, 230, t, 86, (255, 255, 255), -3, 3.2, sub=None)
-        sticker(cv, "ANTI-MAGIC", 540, 340, t - 0.12, 140, (255, 214, 40), 2, 3.1)
-    if SPLIT_T + 0.2 <= t < 11.8:
-        sticker(cv, "JUST A SWORD.", 540, 330, t - SPLIT_T - 0.2 - 1.4, 130, (255, 90, 80), -4, 3.0) if t > SPLIT_T + 1.6 else None
-    if t >= 11.8:
-        sticker(cv, "ANTI-MAGIC", 540, 300, t - 11.8, 120, (255, 214, 40), 0, 99)
-        sticker(cv, "CAN'T FIX YOUR WI-FI", 540, 430, t - 12.0, 78, (255, 255, 255), 0, 99)
+    if t < 3.6:   # hook title: big and already readable on frame 0
+        sticker(cv, "POV: YOU HAVE", 540, 250, t + 0.45, 96, (255, 255, 255), -3, 3.9)
+        sticker(cv, "ANTI-MAGIC", 540, 400, t + 0.45, 150, (255, 214, 40), 2, 3.8)
+    if t >= 9.3:
+        sticker(cv, "JUST A SWORD.", 540, 330, t - 9.3, 120, (255, 90, 80), -4, 99)
     for i, (t0, s) in enumerate(LINES):
-        subtitle(cv, wrap(s), 1500, t - t0, {0: 2.5, 1: 2.4, 2: 4.2}[i])
-    if 12.8 <= t:
-        cv.drawRect(skia.Rect.MakeWH(W, H), paint((0, 0, 0), 255 * clamp((t - 13.6) / 0.4)))
+        subtitle(cv, wrap(s), 1500, t - t0, {0: 2.5, 1: 2.4, 2: 2.8}[i])
 
 
 def audio(out):
@@ -257,7 +252,7 @@ def audio(out):
     m = audio2.pop_music(T, 124)[:n]
     mus[:len(m)] = m * 0.32
     mus[int(7.6 * SR):] *= 0.35                       # drop under the punchline
-    mus[int(13.0 * SR):] *= np.linspace(1, 0, len(mus[int(13.0 * SR):]))
+    mus[int((T - 0.6) * SR):] *= np.linspace(1, 0, len(mus[int((T - 0.6) * SR):]))
     vo = np.zeros(n + SR)
     for (t0, _), line in zip(LINES, SPOKEN):
         a = voice.line("SORA", line)
@@ -278,11 +273,11 @@ def audio(out):
     add(fxb, sfx.ding(1568, 0.7) * 0.5, int(6.3 * SR))
     add(fxb, sfx.glass(1.2) * 0.9, int(SPLIT_T * SR))
     add(fxb, sfx.power_down(1.0, 900, 60) * 0.5, int((SPLIT_T + 0.1) * SR))
-    for k, (f, d) in enumerate(((392, 0.45), (370, 0.45), (349, 0.45), (311, 1.0))):   # sad trombone
+    for k, (f, d) in enumerate(((392, 0.22), (370, 0.22), (349, 0.22), (311, 0.5))):   # sad trombone
         tt = np.arange(int(d * SR)) / SR
         fr = f * (1 + 0.04 * np.sin(tt * 40)) * (0.93 if k == 3 else 1)
         x = np.sin(2 * np.pi * np.cumsum(fr) / SR) + 0.5 * np.sin(4 * np.pi * np.cumsum(fr) / SR)
-        add(fxb, x * np.minimum(1, np.minimum(tt * 30, (d - tt) * 12 + 0.01)) * 0.22, int((10.7 + k * 0.5) * SR) if False else int((11.0 + k * 0.45) * SR))
+        add(fxb, x * np.minimum(1, np.minimum(tt * 30, (d - tt) * 12 + 0.01)) * 0.22, int((10.7 + k * 0.5) * SR) if False else int((10.9 + k * 0.2) * SR))
     mix = mus + vo * 1.0 + fxb[:n] * 0.9
     mix = np.tanh(mix * 1.1) * 0.95
     pcm = (mix * 32767).astype("<i2")
