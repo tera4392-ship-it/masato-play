@@ -155,6 +155,10 @@ SFX = {
     "sigh": lambda: 0.3 * noise(0.9, 0.5, 0.15, 74) * np.sin(np.linspace(0, np.pi, int(0.9 * SR))) ** 2,
     "kiin": lambda: 0.25 * M(tone(3520, 1.4, 1.0, 0.25), 0.6 * tone(4186, 1.4, 1.0, 0.3), 0.3 * sweep(800, 3000, 1.0, 0.8)),
     "spark": lambda: 0.3 * M(*[np.pad(noise(0.03, 0.01, 0.9, 75 + i) * (0.5 + 0.5 * np.sign(np.sin(np.linspace(0, 60, int(0.03 * SR))))), (int(hash_ * SR), 0)) for i, hash_ in enumerate([0, .05, .09, .16, .2, .27, .33, .38, .46, .5, .57, .63, .7, .74, .81])]),
+    "pant": lambda: 0.35 * M(*[np.pad(noise(0.28, 0.12, 0.2, 80 + i) * np.sin(np.linspace(0, np.pi, int(0.28 * SR))), (int(i * 0.42 * SR), 0)) for i in range(6)]),
+    "step": lambda: 0.6 * M(sweep(90, 40, 0.18, 0.07), 0.2 * noise(0.06, 0.02, 0.2, 81)),
+    "doorsmash": lambda: M(0.6 * noise(0.7, 0.25, 0.3, 82), 0.7 * sweep(160, 40, 0.5, 0.18), 0.3 * M(*[np.pad(noise(0.05, 0.02, 0.6, 83 + i), (int(i * 0.07 * SR), 0)) for i in range(8)])),
+    "fire": lambda: 0.22 * noise(2.6, 4.0, 0.08, 84) * (0.7 + 0.3 * np.random.default_rng(1).random(int(2.6 * SR))) * np.minimum(1, np.linspace(0, 6, int(2.6 * SR))),
     "fanfare": lambda: 0.18 * M(*[np.pad(tone(f, 0.7, 0.35, kind="sq"), (int(i * 0.12 * SR), 0))
                                      for i, f in enumerate([523, 659, 784, 1046])]),
 }

@@ -71,19 +71,20 @@ function makeArm(side, sleeve){
   const thumb = mesh(new THREE.CapsuleGeometry(0.017, 0.045, 4, 8), toon(SKIN), { outline: 0.12 }); hand.add(thumb);
   return { g, fore, cuff, hand, fingers, thumb, side, elbow: V(0.33 * side, -0.55, 0.05) };
 }
-// shape: 'fist' | 'open' | 'point' | 'hold' | 'cross' | 'two'（人差し指と中指をそろえて立てる）
+// shape: 'fist' | 'open' | 'point' | 'hold' | 'cross' | 'two' | 'thumb'（グッド）（人差し指と中指をそろえて立てる）
 function shapeHand(a, shape){
   const s = a.side;
   a.fingers.forEach((f, i) => {
     let x = (-0.03 + i * 0.02) * s, len = 1;
     f.rotation.set(0, 0, 0); f.position.set(x, 0, -0.09);
-    if (shape === 'fist' || (shape === 'point' && i > 0) || (shape === 'cross' && i > 1) || (shape === 'two' && i > 1)) { f.position.set(x, -0.02, -0.06); f.rotation.x = Math.PI / 2 + 0.6; len = 0.6; }
+    if (shape === 'fist' || (shape === 'point' && i > 0) || (shape === 'cross' && i > 1) || (shape === 'two' && i > 1) || shape === 'thumb') { f.position.set(x, -0.02, -0.06); f.rotation.x = Math.PI / 2 + 0.6; len = 0.6; }
     else if (shape === 'hold') { f.position.set(x, 0.03, -0.07); f.rotation.x = -0.9; }
     else if (shape === 'open') { f.position.set(x * 1.6, 0, -0.1); f.rotation.z = -x * 4; }
     else if (shape === 'cross') { f.position.set((i === 0 ? 0.0 : 0.02) * s, 0.02, -0.1); f.rotation.z = (i === 0 ? 0.35 : -0.35) * s; }
     f.rotation.x += Math.PI / 2; f.scale.y = len;
   });
   a.thumb.position.set(-0.06 * s, 0.01, -0.02); a.thumb.rotation.set(Math.PI / 2, 0, 0.9 * s);
+  if (shape === 'thumb') { a.thumb.position.set(-0.03 * s, 0.07, -0.05); a.thumb.rotation.set(0, 0, 0); a.thumb.scale.y = 1.2; } else a.thumb.scale.y = 1;
 }
 export const arms = { L: null, R: null };
 export function makeArms(sleeve = 0x1f2336){ arms.L = makeArm(-1, sleeve); arms.R = makeArm(1, sleeve); }

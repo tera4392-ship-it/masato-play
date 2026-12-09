@@ -8,6 +8,7 @@
 | POV: Itachi Puts His Teacher in a Genjutsu | out/itachi/itachi.mp4 | 約11.4秒 | chill→epic |
 | POV: You Have Minato's Flying Raijin in Real Life | out/minato/minato.mp4 | 約11.4秒 | beat→chill |
 | POV: Sasuke Uses Amenotejikara to Skip the Line | out/sasuke/sasuke.mp4 | 約11.4秒 | phonk |
+| POV: Taking Off Rock Lee's Weights When You're Late | out/lee/lee.mp4 | 約11.7秒 | chill→phonk→chill |
 
 どれも最後のコマが最初のコマにつながるループ構成。英語ナレーション＋英日字幕（`out/*/*.srt` もあり）。
 
