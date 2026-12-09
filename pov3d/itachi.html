@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: Itachi Puts His Teacher in a Genjutsu</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: Itachi Puts His Teacher in a Genjutsu（一人称・3Dトゥーン・約11.5秒・ループ）
+//  抜き打ちテスト → 指2本で幻術（赤黒の世界）→ 72時間ぶんの勉強を一瞬で → 現実に戻って0.1秒
+//  → 最後の答えを書いて返す → 先生のおでこを指でトン → 先生が用紙を持ち上げた冒頭の絵に戻る
+// ============================================================
+const CFG = {
+  TITLE: ['POV: Itachi Puts His', 'Teacher in a Genjutsu'], TITLE_COLOR: '#ff4d5e', HOT: '#ff4d5e', CAP_Y: 1480,
+  LINES: [
+    { t: 0.75, en: 'Pop quiz.\nYou have\nfive minutes.', ja: '抜き打ちテストだ。制限時間は5分。', voice: 3, speed: 1.15 },
+    { t: 3.3, en: "You're already\nunder my\nGenjutsu.", ja: 'もう俺の幻術の中だ。', voice: 6, speed: 1.0 },
+    { t: 5.55, en: 'Every second\nhere is mine\nto control.', ja: 'ここでは一秒すら俺の思うままだ。', voice: 6, speed: 1.0 },
+    { t: 9.05, en: 'Forgive me...\nmaybe\nnext time.', ja: '許せ…また今度だ。', voice: 6, speed: 1.0 },
+  ],
+  DEF_DUR: [1.9, 1.8, 2.0, 1.9],
+  EXTRA_TEXT: "When you didn't study at all 72 hours of studying in 0.1 seconds Bro studied a whole semester in a blink 100/100. Easy. HOUR FINAL EXAM",
+};
+</script>
+<script src="common2d.js"></script>
+<script>
+const DURATION = Math.round(Math.max(LAST_END + 0.5, 11.4) * 30) / 30;
+LAST.t1 = DURATION;
+const T = {
+  slap: 0.55, point: 1.45, fingers: 2.5, eye: 2.85, tsuku: 3.05, book: 5.15, ramp: 6.2, shatter: 8.2,
+  write: 8.3, hand: 8.9, tap: 9.75, back: 10.2,
+};
+const SCENES = [{ t0: 0, t1: T.tsuku }, { t0: T.tsuku, t1: T.shatter }, { t0: T.shatter, t1: DURATION }];
+// 画面上のミーム文字
+const TOP = [
+  { t0: 0.15, t1: T.eye, text: "When you didn't study at all 💀" },
+  { t0: T.tsuku + 0.2, t1: 5.45, text: '72 hours of studying\nin 0.1 seconds 🐦👁️' },
+  { t0: 5.45, t1: T.shatter, text: 'Bro studied a whole\nsemester in a blink 😭' },
+  { t0: T.shatter + 0.35, t1: DURATION + 1, text: '100/100. Easy. 💀' },
+];
+window.TIMELINE = {
+  DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })),
+  sfx: [
+    { t: T.slap, type: 'stamp' }, { t: T.slap + 0.02, type: 'paper' }, { t: 1.0, type: 'tick' }, { t: T.point + 0.3, type: 'tick' },
+    { t: T.fingers + 0.1, type: 'whoosh' }, { t: T.eye, type: 'shing' }, { t: T.tsuku, type: 'drop' }, { t: T.tsuku + 0.05, type: 'caw' },
+    { t: T.tsuku + 0.2, type: 'wind' }, { t: T.book, type: 'paper' }, { t: T.book + 0.3, type: 'flips' }, { t: T.ramp, type: 'revcym' },
+    { t: T.shatter, type: 'shatter' }, { t: T.write, type: 'scribble' }, { t: T.hand + 0.05, type: 'paper' }, { t: T.hand + 0.4, type: 'pendrop' },
+    { t: T.tap, type: 'pok' }, { t: DURATION - 0.6, type: 'tick' },
+  ],
+  bgm: [{ type: 'chill', t0: 0, t1: T.fingers }, { type: 'epic', t0: T.tsuku, t1: T.shatter }, { type: 'chill', t0: T.shatter + 0.2, t1: DURATION }],
+  hits: [{ t: T.slap, amp: 14 }, { t: T.tsuku, amp: 18 }, { t: T.shatter, amp: 14 }, { t: T.tap, amp: 4 }],
+};
+window.T = T; window.DURATION = DURATION;
+
+const EMO = "'Noto Sans JP', 'Noto Color Emoji', sans-serif";
+function background(t, id){
+  if (id !== 1) { ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H); return; }
+  // 幻術の世界：赤い空と黒い月
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#5a0008'); g.addColorStop(0.45, '#c3121f'); g.addColorStop(1, '#3a0005');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = 0.25; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(540, 520, 260 + i * 90 + (t * 60) % 90, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = '#0a0003'; ctx.beginPath(); ctx.arc(540, 520, 190, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 6; ctx.stroke();
+}
+// カラス（シルエット）
+function crow(x, y, s, flap, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.fillStyle = '#050003';
+  ctx.beginPath(); ctx.ellipse(0, 0, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(30, -6, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(38, -8); ctx.lineTo(54, -3); ctx.lineTo(38, -1); ctx.fill();
+  const w = Math.sin(flap) * 40;
+  ctx.beginPath(); ctx.moveTo(-10, -4); ctx.quadraticCurveTo(-20, -40 - w, -60, -30 - w * 1.4); ctx.lineTo(8, -2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-10, 4); ctx.quadraticCurveTo(-24, 30 + w * 0.6, -58, 26 + w); ctx.lineTo(6, 4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(-60, -10); ctx.lineTo(-60, 10); ctx.fill();
+  ctx.restore();
+}
+// 赤い目（三つ巴が回る）
+function redEye(cx, cy, r, rot, open){
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 1.05 * open, 0, 0, Math.PI * 2); ctx.fillStyle = '#f1e9e0'; ctx.fill(); ctx.lineWidth = 14; ctx.strokeStyle = '#0a0003'; ctx.stroke();
+  ctx.clip();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#d0101e'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = '#0a0003'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#0a0003'; ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    const a = rot + i * Math.PI * 2 / 3, x = Math.cos(a) * r * 0.62, y = Math.sin(a) * r * 0.62;
+    ctx.beginPath(); ctx.arc(x, y, r * 0.13, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a + 1.6) * r * 0.12, y + Math.sin(a + 1.6) * r * 0.12);
+    ctx.quadraticCurveTo(x + Math.cos(a + 0.6) * r * 0.32, y + Math.sin(a + 0.6) * r * 0.32, x + Math.cos(a + 0.2) * r * 0.36, y + Math.sin(a + 0.2) * r * 0.36);
+    ctx.lineTo(x + Math.cos(a - 0.3) * r * 0.1, y + Math.sin(a - 0.3) * r * 0.1); ctx.fill();
+  }
+  ctx.restore();
+}
+function topText(t){
+  const it = TOP.find(o => t >= o.t0 && t < o.t1); if (!it) return;
+  const k = eBack(prog(t, it.t0, 0.2)), lines = it.text.split('\n');
+  ctx.save(); ctx.translate(540, 330); ctx.scale(k, k);
+  ctx.font = `900 54px ${EMO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 60, h = lines.length * 66 + 34;
+  ctx.fillStyle = '#fff'; rr(-w / 2, -h / 2 + (lines.length - 1) * 33, w, h, 18); ctx.fill();
+  ctx.fillStyle = '#111'; lines.forEach((l, i) => ctx.fillText(l, 0, i * 66 + 4));
+  ctx.restore();
+}
+function overlay(t, id){
+  const A = n => (window.ANCH && window.ANCH[n]) || [540, 900];
+  if (id === 0 && t > T.point + 0.2 && t < T.fingers) { const c = A('clock'); mark('5:00', c[0], c[1] + 150, 70 * eBack(prog(t, T.point + 0.2, 0.25)), '#e63946', -0.05); }
+  if (id === 1) {
+    // カラスが画面中央から一斉に飛び出す → 何羽かは飛び続ける
+    for (let i = 0; i < 26; i++) {
+      const k = prog(t, T.tsuku + hash(i) * 0.25, 0.9 + hash(i + 3) * 0.4); if (k <= 0 || k >= 1) continue;
+      const a = hash(i + 7) * Math.PI * 2, r = 80 + k * 1300;
+      crow(540 + Math.cos(a) * r, 900 + Math.sin(a) * r * 1.2, 0.8 + k * 2.2, t * 25 + i, a);
+    }
+    for (let i = 0; i < 5; i++) { const x = ((t * (90 + i * 30) + i * 300) % 1400) - 160; crow(x, 230 + i * 90 + Math.sin(t * 2 + i) * 20, 0.6, t * 14 + i, 0); }
+    // 早送りの間：集中線と「HOUR xx / 72」
+    if (t > T.book + 0.2) {
+      const sp = prog(t, T.ramp, 1.5);
+      ctx.save(); ctx.strokeStyle = `rgba(0,0,0,${0.25 + 0.4 * sp})`;
+      for (let i = 0; i < 40; i++) { const a = hash(i + Math.floor(t * 20)) * Math.PI * 2; ctx.lineWidth = 3 + hash(i) * 6; line(540 + Math.cos(a) * 600, 1100 + Math.sin(a) * 600, 540 + Math.cos(a) * 1500, 1100 + Math.sin(a) * 1500); }
+      ctx.restore();
+      const hr = Math.min(72, Math.floor(72 * Math.pow(prog(t, T.book + 0.2, T.shatter - 0.25 - T.book), 1.6)));
+      mark(`HOUR ${hr} / 72`, 540, 1340, 76, '#ff4d5e', -0.03);
+    }
+  }
+}
+function post(t, id){
+  // 写輪眼のアップ → 赤と黒のフラッシュ
+  if (t > T.eye - 0.05 && t < T.tsuku + 0.3) {
+    const k = prog(t, T.eye - 0.05, 0.12), f = 1 - prog(t, T.tsuku + 0.05, 0.25);
+    ctx.fillStyle = `rgba(0,0,0,${0.85 * Math.min(k, f)})`; ctx.fillRect(0, 0, W, H);
+    if (t < T.tsuku + 0.1) redEye(540, 960, 230 * (1 + 0.4 * prog(t, T.eye, 0.3)), t * 9, Math.min(1, k * 1.2));
+    if (t > T.tsuku - 0.05 && t < T.tsuku + 0.25) { ctx.fillStyle = Math.floor(t * 30) % 2 ? '#d0101e' : '#000'; ctx.globalAlpha = 0.7 * f; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  }
+  // 割れて現実へ
+  if (t > T.shatter - 0.05 && t < T.shatter + 0.4) {
+    const k = prog(t, T.shatter - 0.05, 0.45);
+    ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - k)})`; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = `rgba(120,0,10,${1 - k})`; ctx.lineWidth = 6;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + hash(i); let x = 540, y = 960; ctx.beginPath(); ctx.moveTo(x, y); for (let j = 1; j < 5; j++) { x += Math.cos(a + (hash(i * 7 + j) - 0.5)) * 260; y += Math.sin(a + (hash(i * 5 + j) - 0.5)) * 260; ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.restore();
+  }
+  topText(t);
+}
+window.post = post;
+startPreview();
+// 絵文字フォントも先に読み込む
+window.fontsReady = window.fontsReady.then(() => document.fonts.load(`900 54px 'Noto Color Emoji'`, '💀🐦👁️😭')).catch(() => {});
+</script>
+<script type="module" src="itachi.js"></script>
+</body>
+</html>

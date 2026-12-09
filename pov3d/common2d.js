@@ -24,7 +24,7 @@ function line(x1, y1, x2, y2){ ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x
 // 字幕：ナレーションの長さ（CAP_DURS）に合わせて表示時間を決める
 const CAPS = CFG.LINES.map((l, i) => {
   const d = window.CAP_DURS ? window.CAP_DURS[i] : CFG.DEF_DUR[i];
-  return { t0: l.t, t1: l.t + d + 0.3, dur: d, text: l.en.replace(/\n/g, ' '), en: l.en, ja: l.ja, idx: i };
+  return { t0: l.t, t1: l.t + d + 0.3, dur: d, text: l.en.replace(/\n/g, ' '), en: l.en, ja: l.ja, idx: i, voice: l.voice, speed: l.speed };
 });
 CAPS.forEach((c, i) => { if (CAPS[i + 1]) c.t1 = Math.min(c.t1, CAPS[i + 1].t0); });
 const LAST = CAPS[CAPS.length - 1];

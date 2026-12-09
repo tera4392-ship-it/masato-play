@@ -1,10 +1,11 @@
-# POV トゥーン3Dショート ×3
+# POV トゥーン3Dショート
 
 | 動画 | ファイル | 長さ | BGM |
 |---|---|---|---|
 | POV: You Have Gojo's Infinity in Real Life | out/gojo/gojo.mp4 | 約11.8秒 | chill |
 | POV: You Have Sukuna's Powers in the Kitchen | out/sukuna/sukuna.mp4 | 約11.6秒 | phonk |
 | POV: You Used Domain Expansion on a Test | out/domain/domain.mp4 | 約12.2秒 | epic |
+| POV: Itachi Puts His Teacher in a Genjutsu | out/itachi/itachi.mp4 | 約11.4秒 | chill→epic |
 
 どれも最後のコマが最初のコマにつながるループ構成。英語ナレーション＋英日字幕（`out/*/*.srt` もあり）。
 

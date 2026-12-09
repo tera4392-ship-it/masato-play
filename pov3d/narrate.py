@@ -77,7 +77,7 @@ def main():
     tts = load_tts()
     durs, lines = [], []
     for i, c in enumerate(caps):
-        g = so.GenerationConfig(); g.sid = sid; g.speed = speed; g.num_steps = 16; g.extra = {"lang": "en"}
+        g = so.GenerationConfig(); g.sid = c.get("voice") or sid; g.speed = c.get("speed") or speed; g.num_steps = 16; g.extra = {"lang": "en"}
         a = tts.generate(tts_text(c["en"]), g)
         w = trim(np.array(a.samples, dtype=np.float32), a.sample_rate)
         if c.get("curse"): w = curse_fx(w, a.sample_rate)

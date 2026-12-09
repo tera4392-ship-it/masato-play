@@ -146,6 +146,11 @@ SFX = {
     "whoosh": lambda: 0.18 * noise(0.5, 0.2, 0.05, 4) * np.sin(np.linspace(0, np.pi, int(0.5 * SR))),
     "sparkle": lambda: 0.12 * M(*[np.pad(tone(2000 + 300 * i, 0.3, 0.08), (int(i * 0.07 * SR), 0)) for i in range(8)]),
     "x": lambda: M(0.35 * sweep(300, 90, 0.25, 0.08), 0.2 * noise(0.15, 0.04, 0.4, 5)),
+    "caw": lambda: 0.3 * M(*[np.pad(sweep(900, 600, 0.22, 0.12) * (0.6 + 0.4 * np.sign(np.sin(np.linspace(0, 90, int(0.22 * SR))))), (int(i * 0.27 * SR), 0)) for i in range(3)]),
+    "wind": lambda: 0.3 * noise(2.6, 4.0, 0.03, 70) * (0.6 + 0.4 * np.sin(np.linspace(0, 9, int(2.6 * SR)))) * np.minimum(1, np.linspace(0, 4, int(2.6 * SR))),
+    "flips": lambda: 0.22 * M(*[np.pad(noise(0.05, 0.02, 0.5, 71 + i), (int(SR * 2.9 * (1 - (1 - i / 60) ** 0.55)), 0)) for i in range(60)]),
+    "pendrop": lambda: 0.4 * M(tone(1800, 0.08, 0.04), np.pad(0.6 * tone(2200, 0.06, 0.03), (int(0.11 * SR), 0)), np.pad(0.3 * tone(2000, 0.05, 0.02), (int(0.19 * SR), 0))),
+    "pok": lambda: 0.6 * M(sweep(700, 300, 0.07, 0.03), 0.3 * noise(0.03, 0.01, 0.5, 72)),
     "fanfare": lambda: 0.18 * M(*[np.pad(tone(f, 0.7, 0.35, kind="sq"), (int(i * 0.12 * SR), 0))
                                      for i, f in enumerate([523, 659, 784, 1046])]),
 }
