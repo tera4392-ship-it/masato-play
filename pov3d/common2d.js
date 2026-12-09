@@ -66,6 +66,18 @@ function captions(t){
   ctx.restore();
   wrapCenter([cap.ja], y + 105, 40, JP, '#ffe66d', INK, 12);
 }
+// 画面上のミーム文字（CFG.TOP = [{t0, t1, text}]、絵文字OK）
+const EMOJI_FONT = "'Noto Sans JP', 'Noto Color Emoji', sans-serif";
+function topText(t){
+  const it = (CFG.TOP || []).find(o => t >= o.t0 && t < o.t1); if (!it) return;
+  const k = eBack(prog(t, it.t0, 0.2)), lines = it.text.split('\n');
+  ctx.save(); ctx.translate(540, 330); ctx.scale(k, k);
+  ctx.font = `900 54px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 60, h = lines.length * 66 + 34;
+  ctx.fillStyle = '#fff'; rr(-w / 2, -h / 2 + (lines.length - 1) * 33, w, h, 18); ctx.fill();
+  ctx.fillStyle = '#111'; lines.forEach((l, i) => ctx.fillText(l, 0, i * 66 + 4));
+  ctx.restore();
+}
 // 揺れ（hits）
 function shakeAt(t){ let s = 0; for (const h of (window.TIMELINE.hits || [])) { const d = t - h.t; if (d >= 0 && d < 0.3) s = Math.max(s, (1 - d / 0.3) * h.amp); } return s; }
 
@@ -81,6 +93,7 @@ function renderAt(t){
   overlay(t, id);
   ctx.restore();
   if (window.post) post(t, id);
+  if (CFG.TOP) topText(t);
   title();
   captions(t);
 }
@@ -91,6 +104,8 @@ function startPreview(){
   window.fontsReady = Promise.all([
     document.fonts.load(`900 60px 'Noto Sans JP'`, ALLTEXT),
     document.fonts.load(`400 60px 'Dela Gothic One'`, ALLTEXT),
+    CFG.TOP ? document.fonts.load(`900 54px 'Noto Sans JP'`, CFG.TOP.map(o => o.text).join('')) : 0,
+    CFG.TOP ? document.fonts.load(`900 54px 'Noto Color Emoji'`, CFG.TOP.map(o => o.text).join('')).catch(() => 0) : 0,
   ]).then(() => document.fonts.ready);
   let playing = false, start = 0, cur = 0;
   const seek = document.getElementById('seek'), tm = document.getElementById('tm');

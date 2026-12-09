@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POV: Sasuke Uses Amenotejikara to Skip the Line</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<link rel="stylesheet" href="fonts/dela.css">
+<style>
+  html,body{margin:0;background:#000;height:100%}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;font-family:sans-serif}
+  canvas{height:88vh;aspect-ratio:9/16}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script>
+// ============================================================
+//  POV: Sasuke Uses Amenotejikara to Skip the Line（一人称・3Dトゥーン・約11.5秒・ループ）
+//  購買の大行列の最後尾 → 輪廻眼で先頭の奴をロックオン → 位置を入れ替えて最前列へ（あいつは最後尾でパニック）
+//  → 最後の1個をゲットして歩き去る → 追ってきた奴に千鳥をチラ見せ → 冒頭の人混みの音へ
+// ============================================================
+const T = {
+  sigh: 1.75, eye: 2.55, zoom: 3.0, swap: 5.4, front: 5.6, give: 5.75, lookBack: 6.25, lookFwd: 8.0,
+  walk: 8.45, chase: 8.9, turn: 9.35, chidori: 9.6, away: 10.75,
+};
+const CFG = {
+  TITLE: ['POV: Sasuke Uses Amenotejikara', 'to Skip the Line'], TITLE_COLOR: '#b197fc', HOT: '#b197fc', CAP_Y: 1480,
+  LINES: [
+    { t: 0.5, en: "I don't have\ntime for this.", ja: 'こんなのに付き合ってる暇はない。' },
+    { t: 3.3, en: 'Amenotejikara.', ja: '天手力。' },
+    { t: 5.85, en: 'Huh?! Why am I\nback here?!', ja: 'えっ？！なんで俺ここ？！', voice: 8, speed: 1.2 },
+    { t: 7.35, en: 'Thanks for\nsaving my spot.', ja: '場所取りご苦労。' },
+    { t: 8.95, en: 'Hey!\nWait!', ja: 'おい待て！', voice: 8, speed: 1.2 },
+    { t: 9.75, en: "You're\nannoying.", ja: 'うっとうしい。' },
+  ],
+  DEF_DUR: [1.3, 0.9, 1.2, 1.2, 0.6, 0.8],
+  TOP: [
+    { t0: 0.15, t1: T.eye, text: 'Lunch break is 10 minutes.\nThe line: 💀' },
+    { t0: T.eye + 0.3, t1: T.swap, text: 'Rinnegan activated 🟣' },
+    { t0: T.swap + 0.25, t1: T.walk, text: 'Bro really swapped places\nfor a sandwich 😭' },
+    { t0: T.walk, t1: 99, text: "Sasuke's true power unlocked 💀" },
+  ],
+  EXTRA_TEXT: 'SCHOOL STORE LAST ONE! ?! WHAT',
+};
+</script>
+<script src="common2d.js"></script>
+<script>
+const DURATION = Math.round(Math.max(LAST_END + 0.5, 11.4) * 30) / 30;
+LAST.t1 = DURATION;
+const SCENES = [{ t0: 0, t1: T.eye }, { t0: T.eye, t1: T.swap + 0.15 }, { t0: T.swap + 0.15, t1: T.walk }, { t0: T.walk, t1: DURATION }];
+window.TIMELINE = {
+  DURATION, CAPS, SCN: SCENES.map((s, i) => ({ id: i, ...s, cues: [] })),
+  sfx: [
+    { t: 0.0, type: 'crowd' }, { t: 2.2, type: 'crowd' }, { t: T.sigh, type: 'sigh' }, { t: T.eye, type: 'kiin' }, { t: T.zoom, type: 'whoosh' },
+    { t: T.swap - 0.05, type: 'swap' }, { t: T.swap, type: 'boom' }, { t: T.give, type: 'pop' }, { t: 5.8, type: 'crowd' },
+    { t: T.chidori, type: 'spark' }, { t: T.chidori + 0.4, type: 'spark' }, { t: T.chidori + 0.8, type: 'spark' }, { t: DURATION - 0.5, type: 'crowd' },
+  ],
+  bgm: [{ type: 'phonk', t0: T.eye, t1: DURATION }],
+  hits: [{ t: T.swap, amp: 16 }, { t: T.chidori, amp: 6 }],
+};
+window.T = T; window.DURATION = DURATION;
+
+function background(t, id){ ctx.fillStyle = '#e9e2d0'; ctx.fillRect(0, 0, W, H); }
+// 輪廻眼（波紋の模様＋六つの巴）
+function rinnegan(cx, cy, r, rot, open){
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 1.05 * open, 0, 0, Math.PI * 2); ctx.fillStyle = '#f1ecf7'; ctx.fill(); ctx.lineWidth = 14; ctx.strokeStyle = '#120a1e'; ctx.stroke();
+  ctx.clip();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#b9a3e3'; ctx.fill();
+  ctx.strokeStyle = '#2b1a45'; for (let i = 1; i <= 4; i++) { ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, r * i / 4.4, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = '#2b1a45'; ctx.beginPath(); ctx.arc(0, 0, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  for (let ring = 1; ring <= 2; ring++) for (let i = 0; i < 3; i++) {
+    const a = rot * (ring === 1 ? 1 : -1) + i * Math.PI * 2 / 3 + ring, rr2 = r * (ring + 0.5) / 4.4;
+    ctx.beginPath(); ctx.arc(Math.cos(a) * rr2, Math.sin(a) * rr2, r * 0.07, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+// 千鳥（手のまわりに青白い稲妻）
+function chidori(x, y, t, a){
+  ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round';
+  const g = ctx.createRadialGradient(x, y, 10, x, y, 260); g.addColorStop(0, 'rgba(200,235,255,0.9)'); g.addColorStop(1, 'rgba(80,160,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 260, 0, Math.PI * 2); ctx.fill();
+  for (let j = 0; j < 9; j++) {
+    const seed = j * 13 + Math.floor(t * 24); let px = x, py = y; const ang = hash(seed) * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(px, py);
+    for (let s = 0; s < 6; s++) { px += Math.cos(ang + (hash(seed + s) - 0.5) * 1.8) * 50; py += Math.sin(ang + (hash(seed + s + 40) - 0.5) * 1.8) * 50; ctx.lineTo(px, py); }
+    ctx.strokeStyle = '#4dabf7'; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+  }
+  ctx.restore();
+}
+function overlay(t, id){
+  const A = n => (window.ANCH && window.ANCH[n]) || [540, 900];
+  if (id === 1 && t > T.zoom + 0.2) {
+    // ロックオンの照準
+    const p = A('front'), k = eOut(prog(t, T.zoom + 0.2, 0.3)), r = lerp(420, 190, k);
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(t * 0.8); ctx.strokeStyle = '#9b5cff'; ctx.lineWidth = 10;
+    for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.arc(0, 0, r, -0.5, 0.5); ctx.stroke(); line(r - 40, 0, r + 40, 0); }
+    ctx.restore();
+    if (t > T.zoom + 0.6) mark('LOCKED', p[0], p[1] + r + 70, 70, '#9b5cff', 0);
+  }
+  if (id === 2 && t > T.lookBack + 0.45 && t < T.lookFwd) { const p = A('loser'); mark('?!', p[0] + 90, p[1] - 150, 140 * eBack(prog(t, T.lookBack + 0.45, 0.25)), '#e63946'); }
+  if (id === 3 && t > T.chidori - 0.05 && t < T.away + 0.3) chidori(A('hand')[0], A('hand')[1] - 40, t, Math.min(1, prog(t, T.chidori - 0.05, 0.1)) * (1 - prog(t, T.away, 0.3)));
+}
+function post(t, id){
+  // 輪廻眼のアップ
+  if (t > T.eye - 0.05 && t < T.zoom + 0.1) {
+    const k = prog(t, T.eye - 0.05, 0.12), f = 1 - prog(t, T.zoom - 0.1, 0.2);
+    ctx.fillStyle = `rgba(10,0,20,${0.85 * Math.min(k, f)})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = Math.min(k, f); rinnegan(540, 960, 240, t * 2, Math.min(1, k * 1.2)); ctx.globalAlpha = 1;
+  }
+  // 輪廻眼が開いている間は紫のふち
+  if (id === 1 && t > T.zoom) { const g = ctx.createRadialGradient(540, 960, 500, 540, 960, 1200); g.addColorStop(0, 'rgba(90,40,160,0)'); g.addColorStop(1, 'rgba(90,40,160,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  // 入れ替わり：暗転＋空間のゆがみ
+  if (t > T.swap - 0.12 && t < T.swap + 0.35) {
+    const k = prog(t, T.swap - 0.12, 0.47), a = Math.sin(k * Math.PI);
+    ctx.fillStyle = `rgba(0,0,0,${0.95 * a})`; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(540, 960); ctx.strokeStyle = `rgba(177,151,252,${a})`;
+    for (let i = 0; i < 7; i++) { ctx.lineWidth = 14 - i; ctx.beginPath(); for (let s = 0; s <= 60; s++) { const ang = s / 60 * Math.PI * 2, rr2 = 90 + i * 110 + Math.sin(ang * 5 + t * 30 + i) * 30 * (1 - k); ctx.lineTo(Math.cos(ang + k * 3) * rr2, Math.sin(ang + k * 3) * rr2); } ctx.closePath(); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+window.post = post;
+startPreview();
+</script>
+<script type="module" src="sasuke.js"></script>
+</body>
+</html>

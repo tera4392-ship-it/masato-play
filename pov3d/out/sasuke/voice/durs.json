@@ -1,0 +1,20 @@
+{
+ "sid": 9,
+ "speed": 1.0,
+ "durs": [
+  1.36,
+  1.054,
+  1.419,
+  1.525,
+  0.491,
+  0.818
+ ],
+ "lines": [
+  "I don't have time for this.",
+  "Amenotejikara.",
+  "Huh?! Why am I back here?!",
+  "Thanks for saving my spot.",
+  "Hey! Wait!",
+  "You're annoying."
+ ]
+}

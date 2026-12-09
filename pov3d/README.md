@@ -6,6 +6,8 @@
 | POV: You Have Sukuna's Powers in the Kitchen | out/sukuna/sukuna.mp4 | 約11.6秒 | phonk |
 | POV: You Used Domain Expansion on a Test | out/domain/domain.mp4 | 約12.2秒 | epic |
 | POV: Itachi Puts His Teacher in a Genjutsu | out/itachi/itachi.mp4 | 約11.4秒 | chill→epic |
+| POV: You Have Minato's Flying Raijin in Real Life | out/minato/minato.mp4 | 約11.4秒 | beat→chill |
+| POV: Sasuke Uses Amenotejikara to Skip the Line | out/sasuke/sasuke.mp4 | 約11.4秒 | phonk |
 
 どれも最後のコマが最初のコマにつながるループ構成。英語ナレーション＋英日字幕（`out/*/*.srt` もあり）。
 

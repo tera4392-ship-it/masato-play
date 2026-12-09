@@ -151,9 +151,18 @@ SFX = {
     "flips": lambda: 0.22 * M(*[np.pad(noise(0.05, 0.02, 0.5, 71 + i), (int(SR * 2.9 * (1 - (1 - i / 60) ** 0.55)), 0)) for i in range(60)]),
     "pendrop": lambda: 0.4 * M(tone(1800, 0.08, 0.04), np.pad(0.6 * tone(2200, 0.06, 0.03), (int(0.11 * SR), 0)), np.pad(0.3 * tone(2000, 0.05, 0.02), (int(0.19 * SR), 0))),
     "pok": lambda: 0.6 * M(sweep(700, 300, 0.07, 0.03), 0.3 * noise(0.03, 0.01, 0.5, 72)),
+    "zap": lambda: M(0.5 * noise(0.25, 0.08, 0.8, 73) * (0.5 + 0.5 * np.sign(np.sin(np.linspace(0, 300, int(0.25 * SR))))), 0.5 * sweep(2400, 300, 0.25, 0.1), 0.4 * sweep(150, 50, 0.3, 0.12)),
+    "sigh": lambda: 0.3 * noise(0.9, 0.5, 0.15, 74) * np.sin(np.linspace(0, np.pi, int(0.9 * SR))) ** 2,
+    "kiin": lambda: 0.25 * M(tone(3520, 1.4, 1.0, 0.25), 0.6 * tone(4186, 1.4, 1.0, 0.3), 0.3 * sweep(800, 3000, 1.0, 0.8)),
+    "spark": lambda: 0.3 * M(*[np.pad(noise(0.03, 0.01, 0.9, 75 + i) * (0.5 + 0.5 * np.sign(np.sin(np.linspace(0, 60, int(0.03 * SR))))), (int(hash_ * SR), 0)) for i, hash_ in enumerate([0, .05, .09, .16, .2, .27, .33, .38, .46, .5, .57, .63, .7, .74, .81])]),
     "fanfare": lambda: 0.18 * M(*[np.pad(tone(f, 0.7, 0.35, kind="sq"), (int(i * 0.12 * SR), 0))
                                      for i, f in enumerate([523, 659, 784, 1046])]),
 }
+
+
+def addat(out, i, x):
+    e = min(len(out), i + len(x))
+    if e > i: out[i:e] += x[: e - i]
 
 
 def bgm_chill(dur):
@@ -164,9 +173,9 @@ def bgm_chill(dur):
     for i, s0 in enumerate(np.arange(0, dur, bt)):
         j = int(s0 * SR)
         if i % 4 == 0:
-            ch = M(*[tone(f, bt * 4, 1.2, 0.05) for f in chords[(i // 4) % 4]]); e = min(n, j + len(ch)); out[j:e] += 0.12 * ch[: e - j]
-        if i % 2 == 0: e = min(n, j + len(kick)); out[j:e] += 0.4 * kick[: e - j]
-        h = int((s0 + bt / 2) * SR); e = min(n, h + len(hat)); out[h:e] += hat[: e - h]
+            ch = M(*[tone(f, bt * 4, 1.2, 0.05) for f in chords[(i // 4) % 4]]); addat(out, j, 0.12 * ch)
+        if i % 2 == 0: addat(out, j, 0.4 * kick)
+        h = int((s0 + bt / 2) * SR); addat(out, h, hat)
     return 0.6 * out
 
 
@@ -178,10 +187,9 @@ def bgm_phonk(dur):
     for i, s0 in enumerate(np.arange(0, dur, bt)):
         j = int(s0 * SR)
         for x, g, on in ((kick, 0.6, i % 2 == 0), (snare, 0.35, i % 2 == 1)):
-            if on: e = min(n, j + len(x)); out[j:e] += g * x[: e - j]
+            if on: addat(out, j, g * x)
         for k in (0, 0.25):
-            h = int((s0 + k) * SR); b2 = tone(notes[(i * 2 + int(k * 4)) % 8], 0.12, 0.06, kind="sq"); e = min(n, h + len(b2))
-            if e > h: out[h:e] += 0.07 * b2[: e - h]
+            h = int((s0 + k) * SR); b2 = tone(notes[(i * 2 + int(k * 4)) % 8], 0.12, 0.06, kind="sq"); addat(out, h, 0.07 * b2)
     return 0.55 * out
 
 
@@ -199,10 +207,9 @@ def bgm(dur):
     bassN = [55, 55, 65.4, 73.4]
     for i, s0 in enumerate(np.arange(0, dur, bt)):
         j = int(s0 * SR)
-        for x, g in ((kick, 0.5), ):
-            e = min(n, j + len(x)); out[j:e] += g * x[: e - j]
-        h = int((s0 + bt / 2) * SR); e = min(n, h + len(hat)); out[h:e] += hat[: e - h]
-        bs = tone(bassN[(i // 2) % 4], bt * 0.9, 0.18); e = min(n, j + len(bs)); out[j:e] += 0.35 * bs[: e - j]
+        addat(out, j, 0.5 * kick)
+        h = int((s0 + bt / 2) * SR); addat(out, h, hat)
+        bs = tone(bassN[(i // 2) % 4], bt * 0.9, 0.18); addat(out, j, 0.35 * bs)
     t = np.arange(n) / SR
     fade = np.ones(n)   # ループ前提：フェードイン・アウトなし
     return 0.5 * out * fade
