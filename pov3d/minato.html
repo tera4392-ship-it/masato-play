@@ -23,7 +23,7 @@
 // ============================================================
 const T = {
   zip: 0.05, heart: 1.15, kunai: 2.45, flash1: 3.55, room: 3.7, grab: 5.45, flash2: 6.7, gate: 6.85,
-  flash3: 8.05, cls: 8.2, bell: 8.3, lookDown: 10.55,
+  flash3: 8.05, cls: 8.2, bell: 8.3, ask: 10.0, reveal: 10.85,
 };
 const CFG = {
   TITLE: ["POV: You Have Minato's", 'Flying Raijin in Real Life'], TITLE_COLOR: '#ffd43b', HOT: '#ffd43b', CAP_Y: 1480,
@@ -31,16 +31,19 @@ const CFG = {
     { t: 0.5, en: 'Wait...\nI left it\non my desk.', ja: '待って…机に置いてきた。' },
     { t: 3.0, en: 'Flying\nRaijin.', ja: '飛雷神。' },
     { t: 5.75, en: 'Too\nslow.', ja: '遅い。' },
-    { t: 8.7, en: 'Made it\njust in time.', ja: 'ギリギリ間に合った。' },
+    { t: 8.6, en: 'Made it\njust in time.', ja: 'ギリギリ間に合った。' },
+    { t: 10.0, en: 'Great.\nHand it in.', ja: 'よろしい。提出して。', voice: 3, speed: 1.1 },
+    { t: 11.45, en: 'Wait...\nI never\ndid it.', ja: '待って…そもそもやってなかった。' },
   ],
-  DEF_DUR: [1.6, 0.8, 0.6, 1.1],
+  DEF_DUR: [1.6, 0.8, 0.6, 1.1, 1.0, 1.4],
   TOP: [
     { t0: 0.15, t1: 2.45, text: 'Bell rings in 3 seconds 💀' },
     { t0: 2.45, t1: 5.45, text: 'Yellow Flash mode\nactivated ⚡🟡' },
     { t0: 5.45, t1: T.cls, text: '0.01 seconds round trip 💨' },
-    { t0: T.cls + 0.1, t1: 99, text: 'Bro broke the sound barrier\nfor homework 😭' },
+    { t0: T.cls + 0.1, t1: T.reveal + 0.4, text: 'Bro broke the sound barrier\nfor homework 😭' },
+    { t0: T.reveal + 0.4, t1: 99, text: 'Bro broke the sound barrier\nfor a BLANK page 😭' },
   ],
-  EXTRA_TEXT: 'HOMEWORK 3 2 1 ?! WHOOSH',
+  EXTRA_TEXT: 'HOMEWORK 3 2 1 ?! WHOOSH BLANK Name 24 x 7 = 156 ÷ 12 3^4 7 + 8 √196 DUE TODAY!',
 };
 </script>
 <script src="common2d.js"></script>
@@ -54,9 +57,9 @@ window.TIMELINE = {
     { t: T.zip, type: 'zip' }, { t: T.heart, type: 'heart' }, { t: T.heart + 0.7, type: 'heart' }, { t: T.kunai, type: 'shing' },
     { t: T.flash1 - 0.05, type: 'zap' }, { t: T.flash1, type: 'whoosh' }, { t: T.grab, type: 'whoosh' }, { t: T.grab + 0.05, type: 'splash' }, { t: T.grab + 0.1, type: 'paper' },
     { t: T.flash2 - 0.05, type: 'zap' }, { t: T.flash3 - 0.05, type: 'zap' }, { t: T.bell, type: 'chime' }, { t: T.cls + 0.05, type: 'wind' },
-    { t: DURATION - 0.33, type: 'zip' },
+    { t: T.reveal + 0.35, type: 'scratch' }, { t: T.reveal + 0.4, type: 'x' },
   ],
-  bgm: [{ type: 'beat', t0: T.kunai, t1: T.cls }, { type: 'chill', t0: T.cls + 1.2, t1: DURATION }],
+  bgm: [{ type: 'beat', t0: T.kunai, t1: T.cls }, { type: 'chill', t0: T.cls + 1.2, t1: T.reveal + 0.35 }],
   hits: [{ t: T.flash1, amp: 16 }, { t: T.grab, amp: 10 }, { t: T.flash2, amp: 16 }, { t: T.flash3, amp: 12 }],
 };
 window.T = T; window.DURATION = DURATION;
@@ -93,7 +96,8 @@ function overlay(t, id){
     const k = 1 - prog(t, T.cls + 0.4, 1.6);
     for (let i = 0; i < 16; i++) { const y = 500 + hash(i) * 1100, x = ((t * 2600 + hash(i + 5) * 1400) % 1600) - 300; ctx.globalAlpha = k * 0.8; ctx.lineWidth = 6 + hash(i + 3) * 10; line(x, y, x + 260, y - 30); }
     ctx.restore();
-    if (t > T.cls + 0.35 && t < T.lookDown) { const b = A('teacher'); mark('?!', b[0] + 170, b[1] - 120, 120 * eBack(prog(t, T.cls + 0.35, 0.25)), '#e63946'); }
+    if (t > T.cls + 0.35 && t < T.ask - 0.4) { const b = A('teacher'); mark('?!', b[0] + 170, b[1] - 120, 120 * eBack(prog(t, T.cls + 0.35, 0.25)), '#e63946'); }
+    if (t > T.reveal + 0.4) mark('BLANK?!', 540, 1330, 140 * eBack(prog(t, T.reveal + 0.4, 0.25)), '#e63946', -0.08);
   }
 }
 function post(t, id){ flash(t, T.flash1); flash(t, T.flash2); flash(t, T.flash3); }

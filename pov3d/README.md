@@ -26,3 +26,8 @@ VID=sukuna python render.py snap 2.8 8.6 11.0
 - `common2d.js`：字幕・タイトル・記号・プレビュー（各HTMLの `CFG` を読む）
 - `common3d.js`：three.js のトゥーン素材、自分の腕（カメラに固定）、人物
 - `<VID>.html`：台本（字幕の時刻・効果音・BGM・2D演出）、`<VID>.js`：3Dシーン
+
+## 冒頭フック
+`python hook.py [VID...]` → `out/VID/VID_final.mp4`
+クライマックス1秒（パンチイン＋フック文字）→ ⏪巻き戻し0.4秒 → 本編 → サムネ（設定がある動画のみ）。
+クリップ位置・文言・サムネ秒数は `hook.py` の `HOOKS`。

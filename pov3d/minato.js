@@ -31,8 +31,12 @@ const posters = [], loose = [];
 let homework, lamp;
 const hwTex = txt(300, 420, (c, w, h) => {
   c.fillStyle = '#fffdf6'; c.fillRect(0, 0, w, h); c.fillStyle = '#e03131'; c.font = "400 40px 'Dela Gothic One', sans-serif"; c.textAlign = 'center'; c.fillText('HOMEWORK', w / 2, 60);
-  c.fillStyle = '#868e96'; for (let i = 0; i < 9; i++) c.fillRect(30, 100 + i * 34, 160 + hash(i) * 80, 8);
-  c.fillStyle = '#1c5fd4'; c.font = "400 30px 'Dela Gothic One', sans-serif"; c.fillText('DUE TODAY!', w / 2, 400);
+  // 問題は印刷されているが、答えの欄は全部空っぽ
+  c.textAlign = 'left'; c.fillStyle = '#212529'; c.font = "900 17px 'Noto Sans JP'"; c.fillText('Name: ____________', 24, 96);
+  const Q = ['24 x 7 =', '156 ÷ 12 =', '3^4 =', '7 + 8 x 2 =', '√196 ='];
+  Q.forEach((q, i) => { const y = 140 + i * 50; c.fillStyle = '#212529'; c.font = "900 22px 'Noto Sans JP'"; c.fillText(`${i + 1}. ${q}`, 24, y);
+    c.strokeStyle = '#495057'; c.lineWidth = 2; c.strokeRect(190, y - 20, 86, 34); });
+  c.textAlign = 'center'; c.fillStyle = '#1c5fd4'; c.font = "400 30px 'Dela Gothic One', sans-serif"; c.fillText('DUE TODAY!', w / 2, 400);
 });
 {
   const f = plane(8, 8, 0xc69c6d); f.rotation.x = -Math.PI / 2; room.add(f);
@@ -187,16 +191,26 @@ finish((t, id) => {
     papers.instanceMatrix.needsUpdate = true;
   } else {
     cls.visible = true;
-    const look = eInOut(prog(t, T.lookDown, 0.45));
-    eye(V(0, 1.22, 0.32), lerp(0.04, 0, look), lerp(0.06, -0.95, look), 0);
-    // 先生：髪が逆立ってぼうぜん
+    // 先生が近づいてきて手を出す → 宿題を目の前に持ち上げる → 白紙
+    const lift = eInOut(prog(t, T.reveal, 0.35)), look = eInOut(prog(t, T.reveal + 0.05, 0.35));
+    eye(V(0, 1.22, 0.32), 0.04 * (1 - look), lerp(0.06, -0.05, look), 0);
     const wind = 1 - prog(t, T.cls + 0.5, 2.0);
     teacher.userData.hair.forEach((h, i) => { h.rotation.z = lerp(0.2, 1.4, wind) + Math.sin(t * 30 + i) * 0.1 * wind; });
     teacher.userData.body.rotation.x = -0.15 * wind;
-    teacher.userData.arms[0].rotation.z = -0.5; teacher.userData.arms[1].rotation.z = 0.5;
+    const walk = eInOut(prog(t, T.ask - 0.5, 0.7));
+    teacher.position.set(lerp(0.15, 0.05, walk), Math.abs(Math.sin(walk * Math.PI * 3)) * 0.04, lerp(-3.0, -1.9, walk));
+    teacher.userData.arms[0].rotation.set(0, 0, -0.5 + 0.35 * walk);
+    teacher.userData.arms[1].rotation.set(-1.3 * eOut(prog(t, T.ask, 0.3)), 0, 0.5 - 0.35 * walk);
     mates.forEach((p, i) => { p.userData.head.rotation.z = 0.25 * wind * (i % 2 ? 1 : -1); });
     anchor('teacher', teacher, [0, 1.9, 0]);
-    if (t > T.lookDown - 0.1) showBag(1 - eOut(prog(t, T.lookDown, 0.5)));
-    else { setHand(arms.L, V(-0.15, -0.38, -0.45), 'open', [0.3, 0, -0.4]); setHand(arms.R, V(0.15, -0.38, -0.45), 'open', [0.3, 0, 0.4]); }
+    myHw.visible = t < T.reveal + 0.05;
+    if (t < T.reveal) { setHand(arms.L, V(-0.15, -0.38, -0.45), 'open', [0.3, 0, -0.4]); setHand(arms.R, V(0.15, -0.38, -0.45), 'open', [0.3, 0, 0.4]); }
+    else {
+      const sh = t > T.reveal + 0.5 ? 0.004 : 0;
+      const hp = V(0, lerp(-0.45, 0.0, lift) + Math.sin(t * 50) * sh, lerp(-0.42, -0.5, lift));
+      heldHw.visible = true; heldHw.position.copy(hp); heldHw.rotation.set(lerp(-1.2, 0, lift), 0, Math.sin(t * 43) * sh * 4);
+      setHand(arms.L, hp.clone().add(V(-0.1, -0.19, 0.04)), 'hold', [0.3, 0, -0.9]);
+      setHand(arms.R, hp.clone().add(V(0.1, -0.19, 0.04)), 'hold', [0.3, 0, 0.9]);
+    }
   }
 });

@@ -2,15 +2,19 @@
  "sid": 7,
  "speed": 1.05,
  "durs": [
-  1.622,
-  0.786,
-  0.864,
-  1.076
+  1.609,
+  0.779,
+  0.634,
+  1.112,
+  1.036,
+  1.293
  ],
  "lines": [
   "Wait... I left it on my desk.",
   "Flying Raijin.",
   "Too slow.",
-  "Made it just in time."
+  "Made it just in time.",
+  "Great. Hand it in.",
+  "Wait... I never did it."
  ]
 }
