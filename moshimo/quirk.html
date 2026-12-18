@@ -26,38 +26,35 @@ const TITLE = ['もしも全員が|超能力|を', '持って生まれてきた�
 const SETUP = 'あなたは今日、この病院で生まれる';
 const CD = { label: '誕生まで', fact: '日本では毎日、約2,000人の赤ちゃんが生まれている' };
 const SHORT = '全員が|超能力|を持って生まれてきたら？';
-const S = [0, 3.0, 10.5, 18, 25.5, 33, 40.5, 48, 55.5, 63, 72];   // 場面の切り替え時刻
+const S = [0, 3.0, 9.5, 16, 22.5, 29, 35.5, 43, 52, 63];   // 場面の切り替え時刻
 const BEATS = [
   null,
-  { label: 'あなたの年齢', num: 0, unit: '歳', badge: '新生児室', head: '|産声|で窓が割れた', sub: '新生児室のガラスは、ぜんぶ防弾ガラスになった' },
-  { label: 'あなたの年齢', num: 4, unit: '歳', badge: '保育園', head: 'お昼寝は|天井|で', sub: '子どもの半分が、浮いたまま眠っている' },
-  { label: 'あなたの年齢', num: 6, unit: '歳', badge: '判定：Eランク', head: '能力検査で|最低ランク|', sub: 'あなたの能力は「じゃんけんで絶対に勝つ」' },
-  { label: 'あなたの年齢', num: 10, unit: '歳', badge: 'ルール変更', head: 'かけっこで|瞬間移動|は失格', sub: '運動会のルールブックは300ページになった' },
-  { label: 'あなたの年齢', num: 16, unit: '歳', badge: '入試会場', head: '心を読む人は|退場|', sub: '試験の日は、心の声がうるさすぎる' },
-  { label: 'あなたの年齢', num: 22, unit: '歳', badge: '求人ゼロ', head: '仕事の|半分|が消えた', sub: '引っ越しも消防も、能力者1人で足りる' },
-  { label: 'あなたの年齢', num: 28, unit: '歳', badge: '緊急会議', head: '国どうしの|ケンカ|が止まらない', sub: '能力をぶつけ合えば、地球がもたない' },
-  { label: 'あなたの年齢', num: 28, unit: '歳', badge: '世界会議', head: '決め方は|じゃんけん|に', sub: 'いちばん平和な勝負で、すべてを決める' },
-  { label: 'じゃんけん連勝', num: 12840, unit: '回', badge: '連勝中', head: '最弱の能力が|世界最強|に', sub: 'あなたは今日も、じゃんけんで戦争を止めている' },
+  { label: 'あなたの年齢', num: 0, unit: '歳', badge: '出生登録', head: '生まれてすぐ|能力検査|', sub: '出生届に「能力」の欄が増えた' },
+  { label: 'あなたの年齢', num: 6, unit: '歳', badge: '判定：Eランク', head: 'あなたの能力は|最弱|', sub: '「人の痛みを、少しだけ代わりに感じる」' },
+  { label: 'あなたの年齢', num: 15, unit: '歳', badge: '能力格差', head: '|ランク|で進路が決まる', sub: 'Aランクは学費0円。Eランクは行ける高校が半分' },
+  { label: 'あなたの年齢', num: 22, unit: '歳', badge: '求人ゼロ', head: '仕事の|半分|が消えた', sub: '力持ちの能力者1人で、引っ越しが終わる' },
+  { label: 'あなたの年齢', num: 25, unit: '歳', badge: '病院閉鎖', head: '病院が|消えた|', sub: '治す能力者が1人いれば、薬も手術もいらない' },
+  { label: 'あなたの年齢', num: 27, unit: '歳', badge: '限界', head: '治す人が|倒れた|', sub: '毎日3,000人を治した彼女を、治せる人はいない' },
+  { label: 'あなたの年齢', num: 27, unit: '歳', badge: '面会', head: 'あなたは|手を握った|', sub: '痛みを、少しだけ代わりに感じる能力で' },
+  { label: 'あなたが手を握った人', num: 12840, unit: '人', badge: 'ありがとう', head: '最弱の能力が|いちばん必要|だった', sub: '強い力より、となりにいてくれる人が' },
 ];
-const CTA = 'あなたなら、どの能力がほしい？';
+const CTA = 'あなたの「となり」には、誰がいますか？';
 const DURATION = S[S.length - 1];
 
 const sfx = [
   { t: 0.0, type: 'tick1' }, { t: 1.0, type: 'tick1' }, { t: 2.0, type: 'tick1' },
-  ...S.slice(1, -1).map(t => ({ t, type: 'swap' })),
-  { t: S[1] + 0.3, type: 'wah' }, { t: S[1] + 1.3, type: 'shatter' }, { t: S[1] + 1.35, type: 'boom' },
-  { t: S[2] + 0.4, type: 'sparkle' }, { t: S[2] + 2.0, type: 'boing' }, { t: S[2] + 4.2, type: 'boing' },
-  { t: S[3] + 0.5, type: 'fire' }, { t: S[3] + 1.6, type: 'data' }, { t: S[3] + 2.4, type: 'buzz' }, { t: S[3] + 2.45, type: 'stamp' },
-  { t: S[4] + 0.2, type: 'crowd' }, { t: S[4] + 1.6, type: 'zap' }, { t: S[4] + 2.3, type: 'whistle' },
-  { t: S[5] + 1.5, type: 'alarm' }, { t: S[5] + 2.0, type: 'stamp' },
-  { t: S[6] + 0.6, type: 'thud' }, { t: S[6] + 1.2, type: 'whoosh' }, { t: S[6] + 2.6, type: 'sigh' },
-  { t: S[7] + 0.3, type: 'alarm' }, { t: S[7] + 1.0, type: 'zap' }, { t: S[7] + 2.2, type: 'spark' }, { t: S[7] + 3.4, type: 'boom' },
-  { t: S[8] + 0.4, type: 'step' }, { t: S[8] + 0.9, type: 'step' }, { t: S[8] + 1.4, type: 'step' },
-  { t: S[8] + 2.6, type: 'pok' }, { t: S[8] + 3.2, type: 'pok' }, { t: S[8] + 3.8, type: 'stamp' }, { t: S[8] + 4.3, type: 'shatter' },
-  { t: S[9] + 0.05, type: 'fanfare' }, { t: S[9] + 0.3, type: 'crowd' }, { t: S[9] + 1.4, type: 'coin' }, { t: S[9] + 3.0, type: 'crowd' }, { t: S[9] + 6.6, type: 'ding' },
+  ...S.slice(1, 6).map(t => ({ t, type: 'swap' })), ...S.slice(6, -1).map(t => ({ t, type: 'whoosh' })),
+  { t: S[1] + 0.3, type: 'wah' }, { t: S[1] + 1.0, type: 'data' }, { t: S[1] + 2.4, type: 'ding' }, { t: S[1] + 2.5, type: 'stamp' },
+  { t: S[2] + 0.5, type: 'fire' }, { t: S[2] + 1.2, type: 'data' }, { t: S[2] + 2.4, type: 'buzz' }, { t: S[2] + 2.45, type: 'stamp' },
+  { t: S[3] + 0.6, type: 'paper' }, { t: S[3] + 1.8, type: 'coin' }, { t: S[3] + 2.8, type: 'x' },
+  { t: S[4] + 0.6, type: 'thud' }, { t: S[4] + 1.2, type: 'whoosh' }, { t: S[4] + 2.6, type: 'sigh' },
+  { t: S[5] + 0.3, type: 'crowd' }, { t: S[5] + 1.2, type: 'sparkle' }, { t: S[5] + 3.0, type: 'sparkle' }, { t: S[5] + 4.8, type: 'sparkle' },
+  { t: S[6] + 0.6, type: 'heart' }, { t: S[6] + 2.0, type: 'heart' }, { t: S[6] + 3.6, type: 'heart' }, { t: S[6] + 5.0, type: 'sigh' },
+  { t: S[7] + 0.4, type: 'heart' }, { t: S[7] + 1.4, type: 'sparkle' }, { t: S[7] + 4.2, type: 'chime' },
+  { t: S[8] + 0.3, type: 'chime' }, { t: S[8] + 1.8, type: 'sparkle' }, { t: S[8] + 8.2, type: 'ding' },
 ];
 const bgm = [
-  { type: 'pop', t0: S[1], t1: S[7] }, { type: 'phonk', t0: S[7], t1: S[8] + 2.4 }, { type: 'pop', t0: S[8] + 3.8, t1: DURATION },
+  { type: 'pop', t0: S[1], t1: S[5] }, { type: 'chill', t0: S[5], t1: S[6] }, { type: 'epic', t0: S[7] + 0.8, t1: DURATION },
 ];
 const CAPS = BEATS.map((b, i) => b && ({ t0: S[i], t1: S[i + 1], text: b.head.replaceAll('|', '') + '\n' + b.sub })).filter(Boolean);
 CAPS.unshift({ t0: 0, t1: S[1], text: TITLE.join('').replaceAll('|', '') });
@@ -118,64 +115,19 @@ mk(0xfff4e2, (tl, t, i) => {     // 0：オープニング
   look(V(lerp(0.5, 0, k), lerp(2.9, 2.5, k), lerp(3.6, 2.4, k)), V(0, 0.75, -1.0));
   anchor('you', nur.babies[1], [0, 0, 0.6]);
 });
-mk(0xfff4e2, (tl, t) => {        // 1：0歳 産声で窓が割れる
+mk(0xfff4e2, (tl, t) => {        // 1：0歳 出生登録
   nur.g.visible = true;
-  const ts = 1.3;
-  nur.babies.forEach((b, k) => face(b, k === 1 ? (tl > 0.25 ? 'cry' : 'sleep') : (tl > ts + 0.2 ? 'shock' : 'sleep')));
-  const by = nur.babies[1]; by.userData.root.position.y = tl > 0.25 ? Math.abs(Math.sin(t * 22)) * 0.03 : 0;
-  nur.shards.forEach(s => {
-    const u = s.userData, d = tl - ts - hash(u.i) * 0.08;
-    s.visible = true;
-    if (d <= 0) { s.position.copy(u.base); s.rotation.set(0, 0, Math.sin(t * 60 + u.i) * 0.03 * prog(tl, 0.3, 1)); return; }
-    const vx = (hash(u.i + 3) - 0.5) * 3, vz = 2.5 + hash(u.i + 7) * 3, vy = 1.5 + hash(u.i + 9) * 2;
-    s.position.set(u.base.x + vx * d, Math.max(0.03, u.base.y + vy * d - 4.9 * d * d), u.base.z + vz * d);
-    s.rotation.set(d * 6 * hash(u.i + 1), d * 8 * hash(u.i + 2), d * 5);
-  });
-  const jump = (p, ph) => { const j = tl > ts + 0.1 ? Math.abs(Math.sin((tl - ts) * 7 + ph)) * 0.25 * (1 - prog(tl, ts + 1.5, 1)) : 0; pose(p, { la: -2.6 * prog(tl, ts, 0.2), ra: -2.6 * prog(tl, ts, 0.2), laz: 0.3, raz: 0.3, y: j }); };
-  jump(nur.nurse, 0); jump(nur.nurse2, 1.2);
-  face(nur.nurse, tl > ts ? 'shock' : 'smile'); face(nur.nurse2, tl > ts ? 'shock' : 'smile');
-  const push = eOut(prog(tl, 0, 1.3)), back = eInOut(prog(tl, ts, 1.0));
-  const sh = tl > ts && tl < ts + 0.6 ? (1 - (tl - ts) / 0.6) * 0.12 : 0;
-  look(V(lerp(lerp(0, 0.2, push), 0, back) + Math.sin(t * 70) * sh, lerp(lerp(2.6, 1.9, push), 2.4, back) + Math.cos(t * 63) * sh, lerp(lerp(3.2, 1.0, push), 3.6, back)),
-       V(0, lerp(lerp(0.9, 0.8, push), 1.4, back), lerp(-1.4, -2.2, back)));
-  anchor('cry', by, [0, 0.15, -0.7]);
-});
-
-// ---------- 2：保育園（お昼寝で浮く） ----------
-const kg = (() => {
-  const g = new THREE.Group(); scene.add(g);
-  room(10, 9, 3.2, 0xf1c98f, 0xcdeeff, g);
-  at(box(10, 0.1, 9, 0xeaf7ff), 0, 3.25, 0, g);   // 天井
-  for (let i = 0; i < 5; i++) at(box(1.6, 0.08, 0.06, 0xfff3b0, { shadow: false }), -3.2 + i * 1.6, 3.17, -1.5 + (i % 2) * 2, g);
-  const kids = [];
-  for (let i = 0; i < 6; i++) {
-    at(box(0.9, 0.08, 1.3, [0xffc9de, 0xc5f6fa, 0xfff3bf, 0xd3f9d8, 0xe5dbff, 0xffd8a8][i]), -1.5 + (i % 3) * 1.5, 0.04, -2.2 + Math.floor(i / 3) * 2.2, g);
-    const k = rp(i + 2, { kid: true }); g.add(k);
-    k.userData.home = V(-1.5 + (i % 3) * 1.5, 0.15, -2.2 + Math.floor(i / 3) * 2.2 + 0.55);
-    k.userData.float = [1.9, 2.6, 0, 0, 1.3, 0.8][i]; kids.push(k);
-  }
-  const you = person({ ...YOU, kid: true }); at(you, 2.2, 0, 0.6, g); you.rotation.y = -0.3;
-  at(box(0.9, 0.08, 1.3, 0xffe08a), 2.2, 0.04, 0.5, g);
-  const tch = rp(3, { shirt: 0xff8787, pants: 0x495057, style: 'bun' }); at(tch, -1.6, 0, 0.6, g); tch.rotation.y = 0.4;
-  const broom = new THREE.Group(); at(box(0.05, 1.5, 0.05, 0x8d5a2b), 0, 0.6, 0, broom); at(box(0.3, 0.25, 0.1, 0xffd43b), 0, -0.2, 0, broom);
-  tch.userData.arms[1].add(broom); broom.position.set(0, -0.5, 0.1);
-  return { g, kids, you, tch };
-})();
-mk(0xcdeeff, (tl, t) => {
-  kg.g.visible = true;
-  kg.kids.forEach((k, i) => {
-    const h = k.userData.home, f = k.userData.float, rise = eInOut(prog(tl, 0.2 + i * 0.15, 1.6));
-    k.position.set(h.x, h.y - 0.15 + f * rise + Math.sin(t * 1.6 + i) * 0.06 * (f ? 1 : 0), h.z); k.rotation.set(f ? -0.35 : -Math.PI / 2, 0, f ? Math.sin(t * 0.8 + i) * 0.25 : 0);
-    if (f) pose(k, { la: -0.5, ra: -0.6, laz: 0.6, raz: 0.6, ll: 0.3, rl: -0.2 });
-    face(k, 'sleep');
-  });
-  idle(kg.you, t); face(kg.you, tl > 1.4 ? 'shock' : 'open'); pose(kg.you, { head: -0.35, la: -0.2, ra: -0.2 });
-  const reach = Math.sin(t * 5) * 0.2;
-  pose(kg.tch, { ra: -2.9 + reach, la: -0.4, y: Math.abs(Math.sin(t * 5)) * 0.15 }); face(kg.tch, 'cry');
-  const k = eInOut(tl / 7.5);
-  look(V(lerp(0.6, -0.2, k), lerp(1.5, 1.4, k), lerp(7.6, 6.8, k)), V(0, lerp(1.5, 1.7, k), -1));
-  anchor('you', kg.you, [0, kg.you.userData.top + 0.12, 0]);
-  anchor('zz', kg.kids[0], [0, 0, 0]);
+  nur.shards.forEach(s => { s.position.copy(s.userData.base); s.rotation.set(0, 0, 0); s.visible = true; });
+  nur.babies.forEach((b, k) => face(b, k === 1 ? (tl < 1.0 ? 'cry' : 'smile') : 'sleep'));
+  const by = nur.babies[1]; by.userData.root.position.y = tl < 1.0 ? Math.abs(Math.sin(t * 22)) * 0.02 : 0;
+  // 看護師がベッドに近づいて、タブレットで読み取る
+  const w = eInOut(prog(tl, 0.2, 1.0));
+  nur.nurse.position.set(lerp(2.9, 0.75, w), 0, lerp(-2.0, -0.6, w)); nur.nurse.rotation.y = lerp(-0.6, -1.4, w);
+  if (w < 1) walk(nur.nurse, tl, 7, 0.4); else pose(nur.nurse, { ra: -1.3, la: -1.1, head: 0.35 });
+  face(nur.nurse, 'smile'); idle(nur.nurse2, t, 1); face(nur.nurse2, 'smile');
+  const k = eInOut(prog(tl, 0, 6.5));
+  look(V(lerp(0.3, 0.1, k), lerp(2.4, 2.1, k), lerp(2.8, 2.0, k)), V(0.1, 0.8, -1.0));
+  anchor('you', by, [0, 0, 0.55]); anchor('baby', by, [0, 0.1, -0.6]);
 });
 
 // ---------- 3：能力検査（Eランク） ----------
@@ -183,7 +135,7 @@ const monTex = rank => canvasTex(640, 360, (c, w, h) => {
   c.fillStyle = '#10182b'; c.fillRect(0, 0, w, h);
   c.fillStyle = '#2f9e44'; c.fillRect(0, 0, w, 54);
   c.fillStyle = '#fff'; c.font = "900 34px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('能力けんさ', w / 2, 40);
-  [['ほのお', 'A'], ['こおり', 'B'], ['ねんりき', 'B'], ['じゃんけん', rank]].forEach(([n, r], i) => {
+  [['ほのお', 'A'], ['こおり', 'B'], ['ねんりき', 'B'], ['いたみ', rank]].forEach(([n, r], i) => {
     const y = 100 + i * 66; c.textAlign = 'left'; c.fillStyle = i === 3 ? '#ffc94a' : '#dee2e6'; c.font = "900 34px 'Noto Sans JP'"; c.fillText(n, 60, y + 14);
     c.textAlign = 'right'; c.fillStyle = r === 'E' ? '#ff3d3d' : r === '?' ? '#adb5bd' : '#69db7c'; c.font = "900 48px 'Noto Sans JP'"; c.fillText(r, 580, y + 18);
   });
@@ -221,46 +173,6 @@ mk(0xeef1f5, (tl, t) => {
   anchor('scr', lab.scr, [1.35, 0.0, 0]);
 });
 
-// ---------- 4：運動会（瞬間移動で失格） ----------
-const field = (() => {
-  const g = new THREE.Group(); scene.add(g);
-  at(box(60, 0.1, 60, 0xd99a5b), 0, -0.05, -10, g);
-  for (let i = 0; i < 5; i++) at(box(0.06, 0.02, 40, 0xffffff, { shadow: false }), -2.2 + i * 1.1, 0.01, -10, g);
-  at(box(5, 0.02, 0.12, 0xffffff, { shadow: false }), 0, 0.012, 2.5, g);
-  const tape = at(box(4.6, 0.05, 0.03, 0xff3d3d), 0, 1.0, 2.5, g);
-  for (const x of [-2.4, 2.4]) at(box(0.08, 1.2, 0.08, 0xdddddd), x, 0.6, 2.5, g);
-  // テントと万国旗
-  for (const x of [-7, 7]) { const tt = new THREE.Group(); at(tt, x, 0, -4, g); at(box(4, 0.25, 3, 0xffffff), 0, 2.3, 0, tt); at(box(4, 0.3, 0.05, 0xff6b6b), 0, 2.05, 1.5, tt); for (const a of [-1.9, 1.9]) for (const b of [-1.4, 1.4]) at(box(0.08, 2.2, 0.08, 0xaaaaaa), a, 1.1, b, tt); }
-  for (let i = 0; i < 14; i++) { const f = box(0.35, 0.3, 0.02, PAL[i % PAL.length], { shadow: false }); at(f, -6 + i * 0.95, 3.6 - Math.sin(i / 13 * Math.PI) * 0.6, -6, g); f.rotation.z = Math.PI / 4; }
-  const kids = [0, 1, 2, 3].map(i => i === 1 ? person({ ...YOU, kid: true }) : rp(i + 6, { kid: true }));
-  kids.forEach((k, i) => { at(k, -1.65 + i * 1.1, 0, -10, g); k.rotation.y = 0; });
-  const ref = rp(4, { shirt: 0xffffff, pants: 0x222222, style: 'cap', hair: 0x111111 }); at(ref, 3.4, 0, 1.4, g); ref.rotation.y = -1.0;
-  const flag = box(0.4, 0.3, 0.02, 0xff3d3d); ref.userData.arms[1].add(flag); flag.position.set(0, -0.85, 0.15);
-  const crowd = []; for (let i = 0; i < 12; i++) { const p = rp(i, { kid: i % 3 !== 0 }); at(p, -6.5 + (i % 6) * 0.8 + (i > 5 ? 9.4 : 0), 0, -2.3 + (i % 2) * 0.6, g); crowd.push(p); }
-  return { g, kids, ref, tape, crowd };
-})();
-mk(0x9fd8ff, (tl, t) => {
-  field.g.visible = true;
-  const tp = 1.6;
-  field.kids.forEach((k, i) => {
-    const sp = [2.4, 2.25, 2.1, 2.3][i];
-    let z = -10 + sp * tl * 1.4;
-    if (i === 2) { z = tl < tp ? -10 + sp * tl * 1.4 : 2.0; k.visible = !(tl > tp - 0.05 && tl < tp + 0.12); }
-    else k.visible = true;
-    k.position.z = Math.min(z, 3.2); walk(k, tl, 16, 0.9); k.userData.root.rotation.x = 0.2;
-    face(k, i === 2 && tl > tp ? (tl > 2.4 ? 'cry' : 'smug') : 'open');
-    if (i === 2 && tl > tp + 0.1) { pose(k, { la: -2.7, ra: -2.7, laz: 0.4, raz: 0.4 }); if (tl > 2.4) pose(k, { head: 0.3, la: 0.1, ra: 0.1 }); }
-  });
-  const blow = tl > 2.2;
-  pose(field.ref, { ra: blow ? -2.9 : -0.2, la: blow ? -1.6 : 0, y: blow ? Math.abs(Math.sin((tl - 2.2) * 10)) * 0.1 * (1 - prog(tl, 2.2, 1)) : 0 });
-  face(field.ref, blow ? 'angry' : 'smile');
-  field.crowd.forEach((p, i) => { pose(p, { la: -2.6 + Math.sin(t * 9 + i) * 0.3, ra: -2.6 + Math.cos(t * 9 + i) * 0.3, y: Math.abs(Math.sin(t * 8 + i)) * 0.08 }); face(p, 'open'); p.rotation.y = i > 5 ? -0.5 : 0.5; });
-  const k = eInOut(tl / 7.5);
-  look(V(lerp(2.4, 1.6, k), lerp(1.6, 1.3, k), lerp(7.2, 6.4, k)), V(0.3, 0.9, -1.5));
-  anchor('you', field.kids[1], [0, field.kids[1].userData.top + 0.12, 0]);
-  anchor('tp', field.kids[2], [0, 0.6, 0]); anchor('ref', field.ref, [0, field.ref.userData.top + 0.25, 0]);
-});
-
 // ---------- 5：入試会場（心を読む人が退場） ----------
 const exam = (() => {
   const g = new THREE.Group(); scene.add(g);
@@ -286,27 +198,16 @@ const exam = (() => {
 })();
 mk(0xd8e2d0, (tl, t) => {
   exam.g.visible = true;
-  const out = 1.5;
   exam.st.forEach((p, i) => {
     const d = p.userData.desk;
-    if (p.userData.mr && tl > out) {
-      const w = prog(tl, out + 0.4, 4);
-      p.position.set(lerp(d.x, 4.6, w), 0, d.z + 0.2); p.rotation.y = lerp(0, Math.PI / 2, prog(tl, out, 0.4)); walk(p, tl, 7, 0.4); face(p, 'cry');
-      return;
-    }
     p.position.set(d.x, -0.12, d.z); p.rotation.y = 0;
     pose(p, { ll: -1.45, rl: -1.45, la: -1.0 + Math.sin(t * 9 + i) * 0.08, ra: -1.1 + Math.sin(t * 13 + i) * 0.12, head: 0.35 });
-    face(p, p.userData.mr ? 'smug' : p.userData.isYou ? (tl > out ? 'shock' : 'angry') : 'angry');
-    if (p.userData.isYou && tl > out) pose(p, { ll: -1.45, rl: -1.45, la: -1, ra: -1, head: -0.05 });
+    face(p, p.userData.mr ? 'smug' : p.userData.isYou ? (tl > 2.8 ? 'cry' : 'angry') : 'angry');
+    if (p.userData.isYou && tl > 2.8) pose(p, { ll: -1.45, rl: -1.45, la: -1, ra: -1, head: 0.5 });
   });
-  exam.aura.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
-  exam.pr.forEach((p, i) => {
-    const a = prog(tl, 0.6, 1.0), w = prog(tl, out + 0.4, 4);
-    const tx = lerp(4.0, exam.mr.position.x + (i ? 0.45 : -0.45), a);
-    p.position.set(tl > out + 0.4 ? exam.mr.position.x + (i ? 0.1 : -0.1) : tx, 0, (tl > out + 0.4 ? exam.mr.position.z + (i ? 0.55 : -0.55) : lerp(-1.0 + i * 0.7, exam.mr.position.z, a)));
-    p.rotation.y = tl > out + 0.4 ? Math.PI / 2 : -Math.PI / 2 + 0.3; walk(p, tl, 7, 0.4); face(p, 'angry');
-  });
-  const k = eInOut(tl / 7.5);
+  exam.aura.material.color.set(0xffd43b); exam.aura.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
+  exam.pr.forEach(p => { p.visible = false; });
+  const k = eInOut(tl / 6.5);
   look(V(lerp(-1.2, 0.2, k), lerp(2.8, 2.6, k), lerp(5.2, 4.6, k)), V(0.6, 0.9, -1.8));
   anchor('you', exam.st[4], [0, exam.st[4].userData.top + 0.05, 0]);
   anchor('mr', exam.mr, [0, exam.mr.userData.top + 0.35, 0]);
@@ -354,85 +255,145 @@ mk(0x9fd8ff, (tl, t) => {
   anchor('you', city.you, [0, city.you.userData.top + 0.1, 0]);
 });
 
-// ---------- 7〜8：世界会議 ----------
-const sum = (() => {
+// ---------- 5：治す人の行列（病院が消えた） ----------
+const HEALER = { shirt: 0xf8f9fa, pants: 0x8ce99a, hair: 0x6b3e1f, style: 'long', skin: 0xf7d9c4 };
+const plaza = (() => {
   const g = new THREE.Group(); scene.add(g);
-  room(14, 14, 4.5, 0x23324d, 0x182338, g);
-  at(box(14, 0.06, 0.2, 0xffc94a, { shadow: false }), 0, 3.2, -6.9, g);
-  const tbl = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.12, 40), mat(0x8d5a2b)); tbl.castShadow = tbl.receiveShadow = true; at(tbl, 0, 0.8, -0.6, g);
-  at(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 0.8, 24), mat(0x5c3b1e)), 0, 0.4, -0.6, g);
-  const LC = [0xff6b6b, 0x4dabf7, 0x69db7c, 0xb197fc, 0xff922b];
-  const leaders = LC.map((c, i) => {
-    const a = Math.PI + (i - 2) * 0.62, x = Math.sin(a) * 2.75, z = -0.6 + Math.cos(a) * 2.75;
-    const p = rp(i + 1, { shirt: 0x212529, pants: 0x212529, tie: c, style: ['short', 'bald', 'long', 'short', 'cap'][i], glasses: i === 3 });
-    at(p, x, 0, z, g); p.rotation.y = Math.atan2(-x, -0.6 - z);
-    const au = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.2, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
-    at(au, 0, 1.1, 0, p); p.userData.aura = au;
-    const fl = box(0.24, 0.16, 0.02, c, { shadow: false }); at(fl, Math.sin(a) * 1.75, 1.05, -0.6 + Math.cos(a) * 1.75, g); fl.rotation.y = p.rotation.y;
-    at(box(0.02, 0.3, 0.02, 0xdddddd), Math.sin(a) * 1.75, 0.98, -0.6 + Math.cos(a) * 1.75, g);
-    return p;
-  });
-  const you = person({ ...YOU, shirt: 0x2f3a66, pants: 0x2f3a66, tie: 0xffc94a }); at(you, 0, 0, 4.4, g);
-  return { g, leaders, you };
+  at(box(40, 0.1, 40, 0xcfd6dd), 0, -0.05, -8, g);
+  for (let i = 0; i < 8; i++) at(box(40, 0.02, 0.05, 0xb9c1c9, { shadow: false }), 0, 0.01, 4 - i * 2, g);
+  // 閉まった病院
+  const hp = at(box(9, 5.5, 3, 0xf1f3f5), -1.5, 2.75, -9, g);
+  const hs = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#e03131'; c.fillRect(30, 60, 140, 40); c.fillRect(80, 10, 40, 140);
+    c.fillStyle = '#343a40'; c.font = "900 64px 'Noto Sans JP'"; c.fillText('みらい病院', 200, 105); c.fillStyle = '#e03131'; c.font = "900 54px 'Noto Sans JP'"; c.fillText('閉院しました', 200, 200); });
+  at(new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), basic(0xffffff, { map: hs })), -1.5, 4.0, -7.48, g);
+  at(box(2.0, 2.2, 0.1, 0x868e96), -1.5, 1.1, -7.45, g);
+  for (const s of [-1, 1]) { const b = at(box(0.1, 2.4, 0.1, 0x495057), -1.5 + s * 0.4, 1.2, -7.38, g); b.rotation.z = s * 0.7; }
+  // 治す人と小さなテント
+  at(box(2.6, 0.12, 1.8, 0x63e6be), 2.2, 2.4, -2.6, g);
+  for (const a2 of [-1.2, 1.2]) for (const b2 of [-0.8, 0.8]) at(box(0.07, 2.4, 0.07, 0xdee2e6), 2.2 + a2, 1.2, -2.6 + b2, g);
+  const healer = person(HEALER); at(healer, 2.2, 0, -2.9, g); healer.rotation.y = -0.9;
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), new THREE.MeshBasicMaterial({ color: 0x96f2d7, transparent: true, opacity: 0.9 }));
+  healer.userData.arms[1].add(glow); glow.position.y = -0.66;
+  // 行列（くねくね）
+  const line = [];
+  for (let i = 0; i < 22; i++) {
+    const p = rp(i + 1, { size: 0.98 }); g.add(p);
+    const u = i * 0.9; p.userData.path = V(1.2 - u * 0.25 + Math.sin(u * 0.35) * 1.4, 0, -2.2 + u * 0.55);
+    if (i % 4 === 1) at(box(0.5, 0.08, 0.5, 0xffffff), 0, p.userData.hs * 1.0 + 0.05, 0, p.userData.head); // 包帯
+    line.push(p);
+  }
+  const you = person({ ...YOU, shirt: 0x495057, pants: 0x343a40, tie: 0xffc94a }); at(you, -2.6, 0, 1.8, g); you.rotation.y = 0.6;
+  return { g, healer, glow, line, you };
 })();
-mk(0x182338, (tl, t) => {   // 7：ケンカ
-  sum.g.visible = true; sum.you.visible = false;
-  hemi.color.setHSL(0, 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 8)), 0.75);
-  sum.leaders.forEach((p, i) => {
-    const on = prog(tl, 0.5 + i * 0.25, 0.3);
-    p.userData.aura.material.opacity = 0.32 * on + Math.sin(t * 20 + i) * 0.06 * on;
-    pose(p, { la: -2.4 * on + Math.sin(t * 7 + i) * 0.2 * on, ra: -1.4 * on, y: Math.abs(Math.sin(t * 6 + i)) * 0.06 * on }); face(p, on > 0.5 ? 'angry' : 'normal');
+mk(0xa5d8ff, (tl, t) => {
+  plaza.g.visible = true;
+  const cyc = 1.8, n = Math.floor(tl / cyc), ph = (tl % cyc) / cyc;
+  plaza.line.forEach((p, i) => {
+    const j = i - n - (ph > 0.6 ? eInOut((ph - 0.6) / 0.4) : 0);
+    if (j < -0.5) { p.visible = false; return; }
+    p.visible = true; const a = Math.max(0, j) * 0.9;
+    p.position.set(1.2 - a * 0.25 + Math.sin(a * 0.35) * 1.4, 0, -2.2 + a * 0.55); p.rotation.y = -2.4 + Math.cos(a * 0.35) * 0.3;
+    if (ph > 0.6) walk(p, t, 7, 0.3); else idle(p, t, i);
+    const front = Math.round(j) === 0;
+    face(p, front && ph > 0.3 ? 'smile' : (i % 4 === 1 ? 'cry' : 'normal'));
+    if (front && ph > 0.3 && ph < 0.6) pose(p, { la: -2.6, ra: -2.6, laz: 0.3, raz: 0.3, y: Math.abs(Math.sin(ph * 30)) * 0.12 });
   });
-  const a = 0.3 + tl * 0.07, sh = tl > 3.4 && tl < 4 ? 0.1 * (1 - (tl - 3.4) / 0.6) : 0;
-  look(V(Math.sin(a) * 6.4 + Math.sin(t * 60) * sh, 4.2, -0.6 + Math.cos(a) * 6.4), V(0, 1.0, -0.6));
-  sum.leaders.forEach((p, i) => anchor('L' + i, p, [0, p.userData.top + 0.2, 0]));
-});
-mk(0x182338, (tl, t) => {   // 8：じゃんけん
-  sum.g.visible = true; sum.you.visible = true; hemi.color.setRGB(1, 1, 1);
-  const w = prog(tl, 0.2, 1.6);
-  sum.you.position.set(0, 0, lerp(4.6, 2.3, w)); sum.you.rotation.y = Math.PI; if (w < 1) walk(sum.you, tl, 7, 0.45);
-  const j = tl > 2.4;
-  sum.leaders.forEach((p, i) => {
-    p.userData.aura.material.opacity = 0;
-    pose(p, { ra: j ? (tl < 3.8 ? -1.3 + Math.abs(Math.sin(tl * 9)) * 0.3 : -1.4) : 0, head: tl > 4.0 ? -0.2 : 0, y: tl > 4.0 ? Math.abs(Math.sin((tl - 4) * 12)) * 0.1 * (1 - prog(tl, 4, 0.8)) : 0 });
-    face(p, tl > 4.0 ? 'shock' : 'angry');
-  });
-  if (w >= 1) pose(sum.you, { ra: j ? (tl < 3.8 ? -1.3 + Math.abs(Math.sin(tl * 9)) * 0.3 : -1.5) : 0 });
-  face(sum.you, tl > 4.0 ? 'smug' : 'normal');
-  const k = eInOut(prog(tl, 0, 5));
-  look(V(lerp(0.8, 1.4, k), lerp(2.6, 2.2, k), lerp(6.6, 4.4, k)), V(0, 1.1, -0.4));
-  anchor('you', sum.you, [0, sum.you.userData.top + 0.12, 0]);
-  anchor('yh', sum.you, [0.35, 1.9, -0.5]); anchor('L2h', sum.leaders[2], [0, 1.9, 0.4]);
-  sum.leaders.forEach((p, i) => anchor('L' + i, p, [0, p.userData.top + 0.15, 0]));
+  pose(plaza.healer, { ra: -1.4 + Math.sin(t * 2) * 0.05 }); face(plaza.healer, 'smile');
+  plaza.glow.scale.setScalar(1 + Math.sin(t * 8) * 0.25);
+  idle(plaza.you, t); face(plaza.you, 'shock');
+  const k = eInOut(tl / 6.5);
+  look(V(lerp(-1.0, -0.4, k), lerp(3.4, 3.0, k), lerp(8.6, 7.6, k)), V(0.6, 1.2, -2.6));
+  anchor('you', plaza.you, [0, plaza.you.userData.top + 0.1, 0]);
+  anchor('healer', plaza.healer, [0, plaza.healer.userData.top + 0.12, 0]);
+  anchor('glow', plaza.glow, [0, 0, 0]);
 });
 
-// ---------- 9：表彰台と大観衆 ----------
-const fin = (() => {
+// ---------- 6〜7：病室 ----------
+const sick = (() => {
   const g = new THREE.Group(); scene.add(g);
-  at(box(50, 0.1, 50, 0x1b2a41), 0, -0.05, -5, g);
-  at(box(8, 1.0, 3.5, 0x343a40), 0, 0.5, -3.5, g);
-  at(box(1.4, 1.0, 1.2, 0xffd43b), 0, 1.5, -3.4, g);
-  const n1 = canvasTex(128, 128, (c) => { c.fillStyle = '#ffd43b'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#7a5b00'; c.font = "900 96px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('1', 64, 100); });
-  at(new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), basic(0xffffff, { map: n1 })), 0, 1.5, -2.79, g);
-  const beams = [-3, 3].map(x => { const b = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3bf, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide })); at(b, x, 6, -3.4, g); return b; });
-  const you = person({ ...YOU, shirt: 0x2f3a66, pants: 0x2f3a66, tie: 0xffc94a }); at(you, 0, 2.0, -3.4, g);
-  const crowd = []; for (let i = 0; i < 34; i++) { const p = rp(i); at(p, -5 + (i % 9) * 1.25 + (hash(i) - 0.5) * 0.4, 0, -0.4 + Math.floor(i / 9) * 1.1 + hash(i + 5) * 0.3, g); p.rotation.y = Math.PI + (hash(i + 2) - 0.5) * 0.5; crowd.push(p); }
-  const conf = []; const cg = new THREE.PlaneGeometry(0.12, 0.08);
-  for (let i = 0; i < 120; i++) { const m = new THREE.Mesh(cg, basic(PAL[i % PAL.length], { side: THREE.DoubleSide })); g.add(m); conf.push(m); }
-  return { g, you, crowd, conf, beams };
+  room(7, 7, 3.2, 0xe6ddd0, 0xf3efe6, g);
+  // 窓（夕方の光）
+  at(box(2.6, 1.6, 0.05, 0, { m: basic(0xffc98b), shadow: false }), -1.2, 1.8, -3.42, g);
+  at(box(2.8, 0.1, 0.12, 0xffffff), -1.2, 2.65, -3.38, g); at(box(2.8, 0.1, 0.12, 0xffffff), -1.2, 0.98, -3.38, g);
+  at(box(0.08, 1.6, 0.12, 0xffffff), -1.2, 1.8, -3.38, g);
+  // ベッド
+  at(box(1.2, 0.5, 2.3, 0xced4da), 0, 0.25, -1.4, g); at(box(1.15, 0.16, 2.25, 0xffffff), 0, 0.58, -1.4, g);
+  at(box(1.2, 0.9, 0.1, 0xadb5bd), 0, 0.45, -2.55, g); at(box(0.7, 0.14, 0.4, 0xffffff), 0, 0.72, -2.25, g);
+  const blanket = at(box(1.18, 0.12, 1.3, 0x91a7ff), 0, 0.74, -0.95, g);
+  const healer = person({ ...HEALER, shirt: 0xd0ebff }); healer.rotation.x = -Math.PI / 2; at(healer, 0, 0.7, -0.2, g);
+  // 花と点滴
+  at(box(0.12, 1.8, 0.12, 0xdee2e6), -0.9, 0.9, -2.1, g); at(box(0.3, 0.4, 0.1, 0xe7f5ff), -0.9, 1.7, -2.1, g);
+  at(box(0.5, 0.7, 0.5, 0xffffff), 1.0, 0.35, -2.3, g); at(box(0.16, 0.3, 0.16, 0x74c0fc), 1.0, 0.85, -2.3, g);
+  for (let i = 0; i < 4; i++) at(box(0.12, 0.12, 0.12, [0xff8787, 0xffd43b, 0xf783ac, 0xff922b][i]), 1.0 + (i % 2 ? 0.07 : -0.07), 1.05 + (i > 1 ? 0.08 : 0), -2.3 + (i % 2 ? -0.05 : 0.05), g);
+  // ドアの外で心配する人たち
+  at(box(1.3, 2.3, 0.06, 0x8d6e63), 2.9, 1.15, 0.6, g).rotation.y = Math.PI / 2;
+  const peek = [rp(3), rp(6), rp(8, { kid: true })]; peek.forEach((p, i) => { at(p, 3.1 + i * 0.1, 0, 1.6 + i * 0.5, g); p.rotation.y = -Math.PI / 2 + 0.3; });
+  // あなたとイス
+  at(box(0.5, 0.45, 0.5, 0x8d5a2b), -1.05, 0.22, -0.9, g);
+  const you = person({ ...YOU, shirt: 0x495057, pants: 0x343a40, tie: 0xffc94a }); at(you, -1.05, -0.17, -0.9, g); you.rotation.y = Math.PI / 2;
+  const warm = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd8a8, transparent: true, opacity: 0, depthWrite: false }));
+  at(warm, -0.42, 0.85, -0.85, g);
+  return { g, healer, peek, you, warm, blanket };
 })();
-mk(0x101a2e, (tl, t) => {
-  fin.g.visible = true; hemi.color.setRGB(1, 1, 1);
-  pose(fin.you, { la: -3.0 * eBack(prog(tl, 0.2, 0.4)), laz: 0.15, ra: 0.1, y: Math.abs(Math.sin(t * 3)) * 0.04 }); face(fin.you, 'smile');
-  fin.crowd.forEach((p, i) => { pose(p, { la: -2.7 + Math.sin(t * 8 + i) * 0.3, ra: -2.7 + Math.cos(t * 8 + i) * 0.3, y: Math.abs(Math.sin(t * 7 + i * 0.7)) * 0.12 }); face(p, 'open'); });
-  fin.beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.2 + i * 2) * 0.35; });
-  fin.conf.forEach((m, i) => {
-    const sp = 0.7 + hash(i) * 0.6, ph = hash(i + 9) * 8;
-    m.position.set(-5 + hash(i + 1) * 10 + Math.sin(t * 2 + i) * 0.3, 7 - ((tl * sp + ph) % 8), -5 + hash(i + 2) * 7); m.rotation.set(t * 5 * hash(i + 3), t * 4 * hash(i + 4), 0);
-  });
+mk(0x2b2f3a, (tl, t) => {   // 6：倒れた
+  sick.g.visible = true; sick.you.visible = false; sick.warm.material.opacity = 0;
+  hemi.color.setRGB(0.55, 0.62, 0.85);
+  face(sick.healer, 'cry'); sick.healer.userData.root.position.y = Math.sin(t * 2.2) * 0.008;
+  sick.peek.forEach((p, i) => { idle(p, t, i); pose(p, { head: 0.3, la: -0.4, ra: -0.4 }); face(p, 'cry'); });
+  const k = eInOut(tl / 6.5);
+  look(V(lerp(1.6, 1.1, k), lerp(2.6, 2.3, k), lerp(2.4, 1.5, k)), V(0, 0.75, -1.1));
+  anchor('healer', sick.healer, [0, 0, 0.7]);
+});
+mk(0x3a2f2a, (tl, t) => {   // 7：手を握る
+  sick.g.visible = true; sick.you.visible = true;
+  const warmK = eInOut(prog(tl, 1.4, 3.0));
+  hemi.color.setRGB(lerp(0.6, 1.15, warmK), lerp(0.62, 0.95, warmK), lerp(0.85, 0.7, warmK));
+  pose(sick.you, { ll: -1.45, rl: -1.45, ra: -1.25 * eOut(prog(tl, 0.6, 0.6)), la: -0.3, head: 0.25 });
+  face(sick.you, tl < 1.4 ? 'normal' : tl < 4.0 ? 'cry' : 'smile');
+  face(sick.healer, tl < 3.2 ? 'cry' : tl < 3.6 ? 'normal' : 'smile');
+  sick.warm.material.opacity = 0.55 * warmK * (0.8 + 0.2 * Math.sin(t * 4)); sick.warm.scale.setScalar(1 + warmK * 1.4);
+  sick.peek.forEach((p, i) => { idle(p, t, i); face(p, tl > 4.5 ? 'smile' : 'cry'); pose(p, tl > 4.5 ? { la: -2.0, ra: -2.0, laz: 0.5, raz: 0.5 } : { head: 0.3 }); });
   const k = eInOut(tl / 9);
-  look(V(lerp(0.4, 0, k), lerp(3.0, 2.8, k), lerp(7.4, 5.6, k)), V(0, 2.9, -3.4));
-  anchor('you', fin.you, [0, fin.you.userData.top + 0.12, 0]);
+  look(V(lerp(0.5, 0.3, k), lerp(2.3, 1.9, k), lerp(2.6, 1.8, k)), V(-0.4, 0.8, -1.2));
+  anchor('you', sick.you, [0, sick.you.userData.top + 0.1, 0]);
+  anchor('healer', sick.healer, [0, 0, 0.7]); anchor('hands', sick.warm, [0, 0, 0]);
+});
+
+// ---------- 8：夕方の公園 ----------
+const park = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(60, 0.1, 60, 0x8fcf7a), 0, -0.05, -10, g);
+  for (let i = 0; i < 9; i++) { const x = -9 + i * 2.3, z = -9 - hash(i) * 6; at(box(0.3, 1.4, 0.3, 0x8d5a2b), x, 0.7, z, g); at(box(1.6, 1.4, 1.6, [0x51cf66, 0x40c057, 0x69db7c][i % 3]), x, 2.0, z, g); }
+  at(box(2.4, 0.1, 0.6, 0xb07a4a), 0, 0.45, -1.5, g); at(box(2.4, 0.5, 0.08, 0xb07a4a), 0, 0.75, -1.82, g);
+  for (const x of [-1.05, 1.05]) at(box(0.1, 0.45, 0.5, 0x5c3b1e), x, 0.22, -1.5, g);
+  const you = person({ ...YOU, shirt: 0x495057, pants: 0x343a40, tie: 0xffc94a }); at(you, -0.45, -0.17, -1.45, g);
+  const healer = person(HEALER); at(healer, 0.45, -0.17, -1.45, g);
+  const walkers = [];
+  for (let i = 0; i < 8; i++) { const p = rp(i + 2, { kid: i % 3 === 2 }); g.add(p); p.userData.ph = i; walkers.push(p); }
+  const lights = []; const lg = new THREE.SphereGeometry(0.05, 8, 6);
+  for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: [0xfff3bf, 0xffd8a8, 0xffe066][i % 3], transparent: true, opacity: 0.85 })); g.add(m); lights.push(m); }
+  return { g, you, healer, walkers, lights };
+})();
+mk(0xffb37a, (tl, t) => {
+  park.g.visible = true;
+  hemi.color.setRGB(1.15, 0.95, 0.8);
+  const lean = eInOut(prog(tl, 2.0, 1.2));
+  pose(park.you, { ll: -1.45, rl: -1.45, ra: -0.2, raz: -0.25 * lean, headZ: -0.12 * lean }); face(park.you, 'smile');
+  pose(park.healer, { ll: -1.45, rl: -1.45, la: -0.2, laz: -0.25 * lean, headZ: 0.12 * lean }); face(park.healer, tl > 1.0 ? 'smile' : 'normal');
+  park.walkers.forEach((p, i) => {
+    const dir = i % 2 ? 1 : -1, x = dir * (-7 + ((tl * 0.9 + i * 1.9) % 14));
+    p.position.set(x, 0, -4.5 - (i % 4) * 1.2); p.rotation.y = dir * Math.PI / 2; walk(p, t + i, 6, 0.35);
+    if (i % 2 === 0) pose(p, { la: -0.5, ra: 0.3, ll: Math.sin((t + i) * 6) * 0.35, rl: -Math.sin((t + i) * 6) * 0.35 });
+    face(p, 'smile');
+  });
+  park.lights.forEach((m, i) => {
+    const sp = 0.25 + hash(i) * 0.3, y = ((tl * sp + hash(i + 3) * 5) % 5);
+    m.position.set(-4 + hash(i + 1) * 8 + Math.sin(t + i) * 0.2, y, -5 + hash(i + 2) * 6); m.material.opacity = 0.9 * Math.sin(y / 5 * Math.PI);
+  });
+  const k = eInOut(tl / 11);
+  look(V(lerp(0.2, 0, k), lerp(1.3, 2.0, k), lerp(1.8, 6.0, k)), V(0, lerp(1.05, 1.2, k), -1.5));
+  anchor('you', park.you, [0, park.you.userData.top + 0.1, 0]);
+  anchor('healer', park.healer, [0, park.healer.userData.top + 0.1, 0]);
 });
 
 // ============================================================
@@ -500,41 +461,50 @@ function hud(i, tl, t){
   txt(b.sub, 106, 1612, 37, 'rgba(255,255,255,.9)', 'left', 700);
   X.restore();
 }
+function bubble(name, s, a, dy = 0){
+  const p = ANCH[name]; if (!p || a <= 0) return;
+  X.save(); X.globalAlpha = a; X.font = F(900, 46); const w = X.measureText(s).width + 64, x = clamp(p[0], w / 2 + 30, W - w / 2 - 30), y = clamp(p[1] - 150 + dy, 560, 1240);
+  X.fillStyle = 'rgba(255,255,255,.96)'; X.beginPath(); X.roundRect(x - w / 2, y - 50, w, 100, 50); X.fill();
+  const tx = clamp(p[0], x - w / 2 + 40, x + w / 2 - 40); X.beginPath(); X.moveTo(tx - 16, y + 46); X.lineTo(tx + 16, y + 46); X.lineTo(tx, y + 80); X.fill();
+  txt(s, x, y + 16, 46, '#343a40', 'center'); X.restore();
+}
 function fx2d(i, tl, t){
   if (i === 1) {
-    if (tl > 0.25 && tl < 2.6) { const [x, y] = ANCH.cry; for (let r = 0; r < 3; r++) { const k = ((tl * 1.6 + r / 3) % 1); X.strokeStyle = `rgba(255,255,255,${(1 - k) * 0.9})`; X.lineWidth = 10; X.beginPath(); X.arc(x, y, 60 + k * 380, 0, 7); X.stroke(); } if (tl < 1.3) mark('オギャー!!', 540, 760, 110, '#fff', -0.08, eBack(prog(tl, 0.3, 0.25))); }
-    if (tl > 1.3 && tl < 3.2) mark('パリーン!!', 540, 1250, 130, '#9fe3ff', 0.08, eBack(prog(tl, 1.3, 0.25)));
+    if (tl < 1.0) mark('オギャー!', 540, 760, 100, '#fff', -0.08, eBack(prog(tl, 0.2, 0.25)));
+    if (tl > 1.0 && tl < 2.4) { const [x, y] = ANCH.baby; const k = (tl - 1.0) / 1.4; X.fillStyle = 'rgba(105,219,124,.35)'; X.fillRect(x - 260, y - 160 + k * 320, 520, 14); }
+    if (tl > 2.4) {
+      const s = eBack(prog(tl, 2.4, 0.3)); X.save(); X.translate(540, 900); X.scale(s, s); X.rotate(-0.03);
+      X.fillStyle = 'rgba(255,255,255,.97)'; X.beginPath(); X.roundRect(-330, -150, 660, 300, 24); X.fill();
+      txt('出生登録', -290, -80, 40, '#868e96'); txt('名前：あなた', -290, -10, 52, '#212529'); txt('能力：未判定', -290, 70, 52, '#212529');
+      X.restore(); mark('登録', 760, 1010, 90, RED, 0.2, eBack(prog(tl, 2.6, 0.25)));
+    }
   }
-  if (i === 2 && tl > 0.8) { const [x, y] = ANCH.zz; mark('ふわ〜', x + 40, y - 120 + Math.sin(t * 2) * 10, 70, '#fff', -0.1, eBack(prog(tl, 0.8, 0.3))); mark('Zzz', 820, 640 + Math.sin(t * 2.4) * 12, 66, '#bfe3ff', 0.1, eBack(prog(tl, 1.0, 0.3))); }
-  if (i === 3 && tl > 2.45) { const [x, y] = ANCH.scr; mark('E', x - 20, y + 10, 250, RED, -0.12, eBack(prog(tl, 2.45, 0.25)) * (1 + 0.05 * Math.sin(t * 9))); mark('クスクス…', 280, 1240, 62, '#fff', -0.06, eBack(prog(tl, 2.9, 0.3))); }
-  if (i === 4) {
-    if (tl > 1.5 && tl < 2.0) { const [x, y] = ANCH.tp; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28 + tl * 9, r = 40 + (tl - 1.5) * 500; txt('✦', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, 50, '#ffe066', 'center'); } }
-    if (tl > 1.6) mark('シュン!', ANCH.tp[0], ANCH.tp[1] - 160, 80, '#fff', 0.1, eBack(prog(tl, 1.6, 0.25)) * (tl < 2.3 ? 1 : 0));
-    if (tl > 2.2) { const [x, y] = ANCH.ref; mark('ピーッ!', x - 80, y - 60, 84, '#fff', -0.1, eBack(prog(tl, 2.2, 0.25))); mark('失格!!', 540, 1250, 150, RED, -0.08, eBack(prog(tl, 2.5, 0.3))); }
+  if (i === 2 && tl > 2.45) { const [x, y] = ANCH.scr; mark('E', x - 20, y + 10, 250, RED, -0.12, eBack(prog(tl, 2.45, 0.25)) * (1 + 0.05 * Math.sin(t * 9))); mark('クスクス…', 280, 1240, 62, '#fff', -0.06, eBack(prog(tl, 2.9, 0.3))); }
+  if (i === 3) {
+    if (ANCH.mr) mark('Aランク席', ANCH.mr[0], ANCH.mr[1] - 40, 56, '#ffd43b', 0.06, eBack(prog(tl, 0.8, 0.3)));
+    if (tl > 1.8) mark('学費0円', 820, 1180, 72, '#ffd43b', 0.08, eBack(prog(tl, 1.8, 0.3)));
+    if (tl > 2.8) mark('受験できません', 360, 1270, 66, RED, -0.06, eBack(prog(tl, 2.8, 0.3)));
   }
+  if (i === 4 && tl > 0.8) mark('ヒョイ', 300, 640, 80, '#fff', -0.1, eBack(prog(tl, 0.8, 0.3)));
   if (i === 5) {
-    const [x, y] = ANCH.mr;
-    if (tl > 0.3 && tl < 1.5) { X.save(); X.fillStyle = 'rgba(255,255,255,.95)'; X.beginPath(); X.roundRect(x - 210, y - 210, 420, 120, 40); X.fill(); X.restore(); txt('答えは「3」…', x, y - 128, 46, '#5f3dc4', 'center'); }
-    if (tl > 2.0) mark('退場!!', 540, 1250, 150, RED, -0.06, eBack(prog(tl, 2.0, 0.3)));
+    tag('healer', '治す人', eOut(prog(tl, 0.8, 0.3)));
+    const [gx, gy] = ANCH.glow; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + t * 3; txt('✦', gx + Math.cos(a) * 60, gy + Math.sin(a) * 60, 34, '#c3fae8', 'center'); }
+    if (tl > 2.4) mark('行列 3km', 300, 1250, 80, '#fff', -0.06, eBack(prog(tl, 2.4, 0.3)));
   }
-  if (i === 6 && tl > 0.8) mark('ヒョイ', 300, 640, 80, '#fff', -0.1, eBack(prog(tl, 0.8, 0.3)));
+  if (i === 6) {
+    if (tl > 1.2) { const [x, y] = ANCH.healer; X.save(); X.globalAlpha = 0.9; for (let k = 0; k < 3; k++) txt('💧', x - 60 + k * 60, y - 120 - ((tl * 30 + k * 20) % 40), 48, '#fff', 'center', 400); X.restore(); }
+    if (tl > 3.0) bubble('healer', '…みんな、待ってるのに', eOut(prog(tl, 3.0, 0.4)), 40);
+  }
   if (i === 7) {
-    const L = [0, 1, 2, 3, 4].map(k => ANCH['L' + k]);
-    if (tl > 1.0) for (let k = 0; k < 5; k++) { const a = L[k], b2 = L[(k + 2) % 5]; if (!a || !b2) continue; X.strokeStyle = ['#ff6b6b', '#4dabf7', '#69db7c', '#b197fc', '#ff922b'][k]; X.lineWidth = 9; X.beginPath(); X.moveTo(a[0], a[1]); for (let s = 1; s <= 8; s++) { const u = s / 8; X.lineTo(lerp(a[0], b2[0], u) + (s < 8 ? (hash(k * 9 + s + Math.floor(t * 14)) - 0.5) * 70 : 0), lerp(a[1], b2[1], u) + (s < 8 ? (hash(k * 7 + s + Math.floor(t * 14) + 3) - 0.5) * 70 : 0)); } X.stroke(); }
-    if (tl > 3.4) { X.fillStyle = `rgba(255,255,255,${0.8 * (1 - prog(tl, 3.4, 0.35))})`; X.fillRect(0, 0, W, H); mark('ドカーン!!', 540, 820, 140, '#ff922b', -0.06, eBack(prog(tl, 3.4, 0.3))); }
+    const [hx, hy] = ANCH.hands;
+    if (tl > 0.9 && tl < 2.6) mark('ぎゅっ', hx + 40, hy - 160, 80, '#fff', -0.08, eBack(prog(tl, 0.9, 0.25)));
+    if (tl > 1.6) for (let k = 0; k < 7; k++) { const u = ((tl * 0.35 + k / 7) % 1); X.save(); X.globalAlpha = Math.sin(u * Math.PI) * 0.9; txt('♥', hx + Math.sin(k * 2.1 + tl) * 120, hy - u * 520, 44 + (k % 3) * 10, '#ffa8a8', 'center'); X.restore(); }
+    if (tl > 4.4) bubble('healer', '…あったかい', eOut(prog(tl, 4.4, 0.4)), 40);
+    if (tl > 6.6) bubble('you', '半分、もらうね', eOut(prog(tl, 6.6, 0.4)));
   }
   if (i === 8) {
-    if (tl > 2.4 && tl < 3.8) mark(tl < 3.0 ? 'じゃん…' : 'けん…', 540, 820, 120, '#fff', 0, eBack(prog(tl, tl < 3.0 ? 2.4 : 3.0, 0.2)));
-    if (tl > 3.8) {
-      mark('ぽん!!', 540, 820, 170, ACC, -0.06, eBack(prog(tl, 3.8, 0.25)));
-      const s = eBack(prog(tl, 3.8, 0.25)); if (ANCH.yh) { X.save(); X.translate(ANCH.yh[0], ANCH.yh[1] - 40); X.scale(s, s); txt('✋', 0, 40, 130, '#fff', 'center', 400); X.restore(); }
-      [0, 1, 2, 3, 4].forEach(k => { const a = ANCH['L' + k]; if (!a || !a[2]) return; X.save(); X.translate(a[0], a[1] - 70); X.scale(s * 0.7, s * 0.7); txt('✊', 0, 40, 110, '#fff', 'center', 400); X.restore(); });
-    }
-    if (tl > 4.3) mark('全員に勝利!!', 540, 1280, 104, '#fff', 0.05, eBack(prog(tl, 4.3, 0.3)));
-  }
-  if (i === 9) {
-    if (tl > 1.8 && tl < 6.6) mark('最強!!', 540, 1250, 150, ACC, -0.08, eBack(prog(tl, 1.8, 0.3)));
-    if (tl > 6.6) { const s = eBack(prog(tl, 6.6, 0.3)); X.save(); X.translate(540, 1090); X.scale(s, s); X.font = F(900, 52); const w = X.measureText(CTA).width + 70; X.fillStyle = 'rgba(255,255,255,.96)'; X.beginPath(); X.roundRect(-w / 2, -54, w, 108, 54); X.fill(); txt(CTA, 0, 18, 52, '#1b1b1b', 'center'); X.restore(); }
+    if (tl > 3.2 && tl < 8.0) bubble('healer', 'となりにいてくれて、ありがとう', eOut(prog(tl, 3.2, 0.4)) * (1 - prog(tl, 7.6, 0.4)));
+    if (tl > 8.2) { const s = eBack(prog(tl, 8.2, 0.3)); X.save(); X.translate(540, 1150); X.scale(s, s); X.font = F(900, 48); const w = X.measureText(CTA).width + 70; X.fillStyle = 'rgba(255,255,255,.96)'; X.beginPath(); X.roundRect(-w / 2, -52, w, 104, 52); X.fill(); txt(CTA, 0, 17, 48, '#1b1b1b', 'center'); X.restore(); }
   }
 }
 function opener(t){
@@ -556,7 +526,7 @@ function sceneAt(t){ for (let i = S.length - 2; i >= 0; i--) if (t >= S[i]) retu
 window.renderAt = (t) => {
   t = clamp(t, 0, DURATION - 1e-4);
   const i = sceneAt(t), tl = t - S[i];
-  [nur.g, kg.g, lab.g, field.g, exam.g, city.g, sum.g, fin.g].forEach(g => g.visible = false);
+  [nur.g, lab.g, exam.g, city.g, plaza.g, sick.g, park.g].forEach(g => g.visible = false);
   hemi.color.setRGB(1, 1, 1);
   SCN[i].update(tl, t, i); scene.background = SCN[i].bg;
   renderer.render(scene, camera);
@@ -568,7 +538,7 @@ window.renderAt = (t) => {
   if (i === 0) opener(t);
   else {
     fx2d(i, tl, t);
-    if (ANCH.you && i !== 7) tag('you', 'あなた', eOut(prog(tl, 0.4, 0.3)));
+    if (ANCH.you) tag('you', 'あなた', eOut(prog(tl, 0.4, 0.3)));
     hud(i, tl, t);
     if (tl < 0.16) { X.fillStyle = `rgba(255,255,255,${0.85 * (1 - tl / 0.16)})`; X.fillRect(0, 0, W, H); }
   }
@@ -577,8 +547,8 @@ window.renderAt = (t) => {
 
 // フォント（使う文字だけ読み込む）
 const ALL = [TITLE.join(''), SETUP, CD.label, CD.fact, SHORT, CTA, ...BEATS.filter(Boolean).flatMap(b => [b.label, b.unit, b.badge, b.head, b.sub]),
-  'REC0123456789:.,▲あなたオギャー!!パリーンふわ〜Zzzクスクス…Eシュンピーッ失格退場答えは「3」ヒョイドカーンじゃんけんぽん全員に勝利最強能力ほのおこおりねんりき入学試験求人0件'].join('');
-window.fontsReady = Promise.all([700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans JP'`, ALL)).concat([document.fonts.load("40px 'Noto Color Emoji'", '✋✊✦')]))
+  'REC0123456789:.,▲あなたオギャー!登録出生名前能力未判定EクスクスAランク席学費0円受験できませんヒョイ治す人行列3km…みんな、待ってるのにぎゅっあったかい半分もらうねとなりにいてくれてありがとうほのおこおりねんりきいたみけんさ入学試験求人件みらい病院閉院しました'].join('');
+window.fontsReady = Promise.all([700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans JP'`, ALL)).concat([document.fonts.load("40px 'Noto Color Emoji'", '💧✦')]))
   .then(() => { window.ready3d = true; window.renderAt(0); });
 
 // プレビュー再生
