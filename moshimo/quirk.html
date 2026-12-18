@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もしも全員が超能力を持って生まれてきたら？</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<style>
+  html,body{margin:0;background:#000;color:#fff;font-family:sans-serif}
+  canvas{height:90vh;display:block;margin:10px auto;aspect-ratio:9/16}
+  .ui{display:flex;gap:10px;justify-content:center;align-items:center}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="ui"><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script type="module">
+import { THREE, W, H, glc, renderer, scene, camera, hemi, sun, clamp, lerp, eOut, eIn, eInOut, eBack, prog, hash, V,
+  mat, basic, box, at, canvasTex, person, face, pose, walk, idle, ANCH, anchor, look, room } from './engine.js';
+
+// ============================================================
+//  台本（全部ここで調整できる）
+// ============================================================
+const ACC = '#ffc94a', RED = '#ff3d3d';
+const TITLE = ['もしも全員が|超能力|を', '持って生まれてきたら？'];
+const SETUP = 'あなたは今日、この病院で生まれる';
+const CD = { label: '誕生まで', fact: '日本では毎日、約2,000人の赤ちゃんが生まれている' };
+const SHORT = '全員が|超能力|を持って生まれてきたら？';
+const S = [0, 3.0, 10.5, 18, 25.5, 33, 40.5, 48, 55.5, 63, 72];   // 場面の切り替え時刻
+const BEATS = [
+  null,
+  { label: 'あなたの年齢', num: 0, unit: '歳', badge: '新生児室', head: '|産声|で窓が割れた', sub: '新生児室のガラスは、ぜんぶ防弾ガラスになった' },
+  { label: 'あなたの年齢', num: 4, unit: '歳', badge: '保育園', head: 'お昼寝は|天井|で', sub: '子どもの半分が、浮いたまま眠っている' },
+  { label: 'あなたの年齢', num: 6, unit: '歳', badge: '判定：Eランク', head: '能力検査で|最低ランク|', sub: 'あなたの能力は「じゃんけんで絶対に勝つ」' },
+  { label: 'あなたの年齢', num: 10, unit: '歳', badge: 'ルール変更', head: 'かけっこで|瞬間移動|は失格', sub: '運動会のルールブックは300ページになった' },
+  { label: 'あなたの年齢', num: 16, unit: '歳', badge: '入試会場', head: '心を読む人は|退場|', sub: '試験の日は、心の声がうるさすぎる' },
+  { label: 'あなたの年齢', num: 22, unit: '歳', badge: '求人ゼロ', head: '仕事の|半分|が消えた', sub: '引っ越しも消防も、能力者1人で足りる' },
+  { label: 'あなたの年齢', num: 28, unit: '歳', badge: '緊急会議', head: '国どうしの|ケンカ|が止まらない', sub: '能力をぶつけ合えば、地球がもたない' },
+  { label: 'あなたの年齢', num: 28, unit: '歳', badge: '世界会議', head: '決め方は|じゃんけん|に', sub: 'いちばん平和な勝負で、すべてを決める' },
+  { label: 'じゃんけん連勝', num: 12840, unit: '回', badge: '連勝中', head: '最弱の能力が|世界最強|に', sub: 'あなたは今日も、じゃんけんで戦争を止めている' },
+];
+const CTA = 'あなたなら、どの能力がほしい？';
+const DURATION = S[S.length - 1];
+
+const sfx = [
+  { t: 0.0, type: 'tick1' }, { t: 1.0, type: 'tick1' }, { t: 2.0, type: 'tick1' },
+  ...S.slice(1, -1).map(t => ({ t, type: 'swap' })),
+  { t: S[1] + 0.3, type: 'wah' }, { t: S[1] + 1.3, type: 'shatter' }, { t: S[1] + 1.35, type: 'boom' },
+  { t: S[2] + 0.4, type: 'sparkle' }, { t: S[2] + 2.0, type: 'boing' }, { t: S[2] + 4.2, type: 'boing' },
+  { t: S[3] + 0.5, type: 'fire' }, { t: S[3] + 1.6, type: 'data' }, { t: S[3] + 2.4, type: 'buzz' }, { t: S[3] + 2.45, type: 'stamp' },
+  { t: S[4] + 0.2, type: 'crowd' }, { t: S[4] + 1.6, type: 'zap' }, { t: S[4] + 2.3, type: 'whistle' },
+  { t: S[5] + 1.5, type: 'alarm' }, { t: S[5] + 2.0, type: 'stamp' },
+  { t: S[6] + 0.6, type: 'thud' }, { t: S[6] + 1.2, type: 'whoosh' }, { t: S[6] + 2.6, type: 'sigh' },
+  { t: S[7] + 0.3, type: 'alarm' }, { t: S[7] + 1.0, type: 'zap' }, { t: S[7] + 2.2, type: 'spark' }, { t: S[7] + 3.4, type: 'boom' },
+  { t: S[8] + 0.4, type: 'step' }, { t: S[8] + 0.9, type: 'step' }, { t: S[8] + 1.4, type: 'step' },
+  { t: S[8] + 2.6, type: 'pok' }, { t: S[8] + 3.2, type: 'pok' }, { t: S[8] + 3.8, type: 'stamp' }, { t: S[8] + 4.3, type: 'shatter' },
+  { t: S[9] + 0.05, type: 'fanfare' }, { t: S[9] + 0.3, type: 'crowd' }, { t: S[9] + 1.4, type: 'coin' }, { t: S[9] + 3.0, type: 'crowd' }, { t: S[9] + 6.6, type: 'ding' },
+];
+const bgm = [
+  { type: 'pop', t0: S[1], t1: S[7] }, { type: 'phonk', t0: S[7], t1: S[8] + 2.4 }, { type: 'pop', t0: S[8] + 3.8, t1: DURATION },
+];
+const CAPS = BEATS.map((b, i) => b && ({ t0: S[i], t1: S[i + 1], text: b.head.replaceAll('|', '') + '\n' + b.sub })).filter(Boolean);
+CAPS.unshift({ t0: 0, t1: S[1], text: TITLE.join('').replaceAll('|', '') });
+window.TIMELINE = { DURATION, CAPS, sfx, bgm };
+window.DURATION = DURATION;
+
+// ============================================================
+//  3Dの舞台
+// ============================================================
+const YOU = { shirt: 0xffc94a, pants: 0x2f3a66, hair: 0x3a2616, style: 'spiky' };
+const SCN = [];
+const mk = (bg, update) => { const g = new THREE.Group(); scene.add(g); const s = { g, bg: new THREE.Color(bg), update }; SCN.push(s); return s; };
+const PAL = [0xff6b6b, 0x4dabf7, 0x69db7c, 0xb197fc, 0xff922b, 0x38d9a9, 0xf783ac, 0x74c0fc, 0xffd43b, 0x868e96];
+const HAIR = [0x2b2026, 0x6b3e1f, 0x111111, 0xc28b4a, 0x3d2b1f, 0x8a5a2b];
+const rp = (i, extra = {}) => person({ shirt: PAL[i % PAL.length], hair: HAIR[i % HAIR.length], pants: [0x2e3550, 0x3b3b3b, 0x5a4636, 0x23395b][i % 4],
+  style: ['short', 'long', 'bun', 'short', 'spiky', 'long'][i % 6], skin: [0xf3cfb3, 0xe8b996, 0xf7d9c4, 0xd9a47e][i % 4], ...extra });
+const tagTex = {};
+
+// ---------- 0〜1：病院の新生児室 ----------
+const nur = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  room(9, 9, 3.4, 0xd3efe4, 0xfff4e2, g);
+  at(box(9, 0.6, 0.12, 0xa8dcc8), 0, 0.3, -4.38, g);
+  // 大きな窓（割れるガラス）
+  const shards = [];
+  at(box(5.6, 2.2, 0.16, 0x8aa0b0), 0, 1.85, -4.42, g);
+  const gm = new THREE.MeshLambertMaterial({ color: 0xbfe7ff, transparent: true, opacity: 0.75 });
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) {
+    const s = box(0.62, 0.46, 0.04, 0, { m: gm, shadow: false });
+    const base = V(-2.04 + c * 1.36 + (q % 2 ? 0.33 : -0.33), 1.36 + r * 1.0 + (q < 2 ? 0.24 : -0.24), -4.3);
+    at(s, base.x, base.y, base.z, g); s.userData = { base, i: shards.length }; shards.push(s);
+  }
+  // 窓の外（空）
+  at(box(5.4, 2.0, 0.02, 0, { m: basic(0x9fd8ff), shadow: false }), 0, 1.85, -4.5, g);
+  // ベビーベッドと赤ちゃん
+  const babies = [];
+  [-1.7, 0, 1.7].forEach((x, i) => {
+    const cr = new THREE.Group(); at(cr, x, 0, -0.9, g);
+    at(box(0.9, 0.12, 1.3, 0xffffff), 0, 0.62, 0, cr);
+    at(box(0.86, 0.06, 1.26, [0xbfe3ff, 0xffd6e0, 0xfff1b8][i]), 0, 0.71, 0, cr);
+    for (const sx of [-1, 1]) at(box(0.05, 0.6, 0.05, 0xffffff), sx * 0.43, 0.3, 0.63, cr), at(box(0.05, 0.6, 0.05, 0xffffff), sx * 0.43, 0.3, -0.63, cr);
+    for (let k = 0; k < 7; k++) at(box(0.03, 0.34, 0.03, 0xffffff), -0.39 + k * 0.13, 0.86, 0.63, cr), at(box(0.03, 0.34, 0.03, 0xffffff), -0.39 + k * 0.13, 0.86, -0.63, cr);
+    at(box(0.9, 0.04, 0.04, 0xffffff), 0, 1.03, 0.63, cr); at(box(0.9, 0.04, 0.04, 0xffffff), 0, 1.03, -0.63, cr);
+    const b = person(i === 1 ? { ...YOU, baby: true, shirt: 0xffe08a, style: 'bald' } : { baby: true, shirt: [0xbfe3ff, 0, 0xffd6e0][i], style: 'bald', skin: [0xf3cfb3, 0, 0xe8b996][i] });
+    b.rotation.x = -Math.PI / 2; at(b, 0, 0.76, 0.42, cr); face(b, 'sleep'); babies.push(b);
+    at(box(0.62, 0.08, 0.5, [0xbfe3ff, 0xfff1b8, 0xffd6e0][i]), 0, 0.82, 0.25, cr); // 毛布
+  });
+  const nurse = rp(0, { shirt: 0xff9fb8, pants: 0xff9fb8, hair: 0x3a2616, style: 'cap', skin: 0xf7d9c4 }); at(nurse, 2.9, 0, -2.0, g); nurse.rotation.y = -0.6;
+  const nurse2 = rp(1, { shirt: 0x8fd3ff, pants: 0x8fd3ff, style: 'bun' }); at(nurse2, -3.0, 0, -2.4, g); nurse2.rotation.y = 0.5;
+  return { g, shards, babies, nurse, nurse2 };
+})();
+mk(0xfff4e2, (tl, t, i) => {     // 0：オープニング
+  nur.g.visible = true;
+  nur.shards.forEach(s => { s.position.copy(s.userData.base); s.rotation.set(0, 0, 0); s.visible = true; });
+  nur.babies.forEach((b, k) => { face(b, 'sleep'); b.userData.root.position.y = Math.sin(t * 2 + k) * 0.01; });
+  idle(nur.nurse, t); idle(nur.nurse2, t, 1); face(nur.nurse, 'smile'); face(nur.nurse2, 'smile');
+  const k = eInOut(tl / 3);
+  look(V(lerp(0.5, 0, k), lerp(2.9, 2.5, k), lerp(3.6, 2.4, k)), V(0, 0.75, -1.0));
+  anchor('you', nur.babies[1], [0, 0, 0.6]);
+});
+mk(0xfff4e2, (tl, t) => {        // 1：0歳 産声で窓が割れる
+  nur.g.visible = true;
+  const ts = 1.3;
+  nur.babies.forEach((b, k) => face(b, k === 1 ? (tl > 0.25 ? 'cry' : 'sleep') : (tl > ts + 0.2 ? 'shock' : 'sleep')));
+  const by = nur.babies[1]; by.userData.root.position.y = tl > 0.25 ? Math.abs(Math.sin(t * 22)) * 0.03 : 0;
+  nur.shards.forEach(s => {
+    const u = s.userData, d = tl - ts - hash(u.i) * 0.08;
+    s.visible = true;
+    if (d <= 0) { s.position.copy(u.base); s.rotation.set(0, 0, Math.sin(t * 60 + u.i) * 0.03 * prog(tl, 0.3, 1)); return; }
+    const vx = (hash(u.i + 3) - 0.5) * 3, vz = 2.5 + hash(u.i + 7) * 3, vy = 1.5 + hash(u.i + 9) * 2;
+    s.position.set(u.base.x + vx * d, Math.max(0.03, u.base.y + vy * d - 4.9 * d * d), u.base.z + vz * d);
+    s.rotation.set(d * 6 * hash(u.i + 1), d * 8 * hash(u.i + 2), d * 5);
+  });
+  const jump = (p, ph) => { const j = tl > ts + 0.1 ? Math.abs(Math.sin((tl - ts) * 7 + ph)) * 0.25 * (1 - prog(tl, ts + 1.5, 1)) : 0; pose(p, { la: -2.6 * prog(tl, ts, 0.2), ra: -2.6 * prog(tl, ts, 0.2), laz: 0.3, raz: 0.3, y: j }); };
+  jump(nur.nurse, 0); jump(nur.nurse2, 1.2);
+  face(nur.nurse, tl > ts ? 'shock' : 'smile'); face(nur.nurse2, tl > ts ? 'shock' : 'smile');
+  const push = eOut(prog(tl, 0, 1.3)), back = eInOut(prog(tl, ts, 1.0));
+  const sh = tl > ts && tl < ts + 0.6 ? (1 - (tl - ts) / 0.6) * 0.12 : 0;
+  look(V(lerp(lerp(0, 0.2, push), 0, back) + Math.sin(t * 70) * sh, lerp(lerp(2.6, 1.9, push), 2.4, back) + Math.cos(t * 63) * sh, lerp(lerp(3.2, 1.0, push), 3.6, back)),
+       V(0, lerp(lerp(0.9, 0.8, push), 1.4, back), lerp(-1.4, -2.2, back)));
+  anchor('cry', by, [0, 0.15, -0.7]);
+});
+
+// ---------- 2：保育園（お昼寝で浮く） ----------
+const kg = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  room(10, 9, 3.2, 0xf1c98f, 0xcdeeff, g);
+  at(box(10, 0.1, 9, 0xeaf7ff), 0, 3.25, 0, g);   // 天井
+  for (let i = 0; i < 5; i++) at(box(1.6, 0.08, 0.06, 0xfff3b0, { shadow: false }), -3.2 + i * 1.6, 3.17, -1.5 + (i % 2) * 2, g);
+  const kids = [];
+  for (let i = 0; i < 6; i++) {
+    at(box(0.9, 0.08, 1.3, [0xffc9de, 0xc5f6fa, 0xfff3bf, 0xd3f9d8, 0xe5dbff, 0xffd8a8][i]), -1.5 + (i % 3) * 1.5, 0.04, -2.2 + Math.floor(i / 3) * 2.2, g);
+    const k = rp(i + 2, { kid: true }); g.add(k);
+    k.userData.home = V(-1.5 + (i % 3) * 1.5, 0.15, -2.2 + Math.floor(i / 3) * 2.2 + 0.55);
+    k.userData.float = [1.9, 2.6, 0, 0, 1.3, 0.8][i]; kids.push(k);
+  }
+  const you = person({ ...YOU, kid: true }); at(you, 2.2, 0, 0.6, g); you.rotation.y = -0.3;
+  at(box(0.9, 0.08, 1.3, 0xffe08a), 2.2, 0.04, 0.5, g);
+  const tch = rp(3, { shirt: 0xff8787, pants: 0x495057, style: 'bun' }); at(tch, -1.6, 0, 0.6, g); tch.rotation.y = 0.4;
+  const broom = new THREE.Group(); at(box(0.05, 1.5, 0.05, 0x8d5a2b), 0, 0.6, 0, broom); at(box(0.3, 0.25, 0.1, 0xffd43b), 0, -0.2, 0, broom);
+  tch.userData.arms[1].add(broom); broom.position.set(0, -0.5, 0.1);
+  return { g, kids, you, tch };
+})();
+mk(0xcdeeff, (tl, t) => {
+  kg.g.visible = true;
+  kg.kids.forEach((k, i) => {
+    const h = k.userData.home, f = k.userData.float, rise = eInOut(prog(tl, 0.2 + i * 0.15, 1.6));
+    k.position.set(h.x, h.y - 0.15 + f * rise + Math.sin(t * 1.6 + i) * 0.06 * (f ? 1 : 0), h.z); k.rotation.set(f ? -0.35 : -Math.PI / 2, 0, f ? Math.sin(t * 0.8 + i) * 0.25 : 0);
+    if (f) pose(k, { la: -0.5, ra: -0.6, laz: 0.6, raz: 0.6, ll: 0.3, rl: -0.2 });
+    face(k, 'sleep');
+  });
+  idle(kg.you, t); face(kg.you, tl > 1.4 ? 'shock' : 'open'); pose(kg.you, { head: -0.35, la: -0.2, ra: -0.2 });
+  const reach = Math.sin(t * 5) * 0.2;
+  pose(kg.tch, { ra: -2.9 + reach, la: -0.4, y: Math.abs(Math.sin(t * 5)) * 0.15 }); face(kg.tch, 'cry');
+  const k = eInOut(tl / 7.5);
+  look(V(lerp(0.6, -0.2, k), lerp(1.5, 1.4, k), lerp(7.6, 6.8, k)), V(0, lerp(1.5, 1.7, k), -1));
+  anchor('you', kg.you, [0, kg.you.userData.top + 0.12, 0]);
+  anchor('zz', kg.kids[0], [0, 0, 0]);
+});
+
+// ---------- 3：能力検査（Eランク） ----------
+const monTex = rank => canvasTex(640, 360, (c, w, h) => {
+  c.fillStyle = '#10182b'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#2f9e44'; c.fillRect(0, 0, w, 54);
+  c.fillStyle = '#fff'; c.font = "900 34px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('能力けんさ', w / 2, 40);
+  [['ほのお', 'A'], ['こおり', 'B'], ['ねんりき', 'B'], ['じゃんけん', rank]].forEach(([n, r], i) => {
+    const y = 100 + i * 66; c.textAlign = 'left'; c.fillStyle = i === 3 ? '#ffc94a' : '#dee2e6'; c.font = "900 34px 'Noto Sans JP'"; c.fillText(n, 60, y + 14);
+    c.textAlign = 'right'; c.fillStyle = r === 'E' ? '#ff3d3d' : r === '?' ? '#adb5bd' : '#69db7c'; c.font = "900 48px 'Noto Sans JP'"; c.fillText(r, 580, y + 18);
+  });
+});
+const lab = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  room(10, 9, 3.4, 0xc9ced6, 0xeef1f5, g);
+  at(box(3.9, 2.3, 0.15, 0x343a40), 0, 2.0, -4.3, g);
+  const m1 = basic(0xffffff, { map: monTex('?') }), m2 = basic(0xffffff, { map: monTex('E') });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.03), m1); at(scr, 0, 2.0, -4.2, g);
+  for (const x of [-3.6, 3.6]) at(box(1.4, 0.06, 1.4, 0xb2f2bb), x, 0.03, -2.2, g);
+  const kids = [rp(0, { kid: true }), rp(1, { kid: true }), rp(5, { kid: true })];
+  [[-2.1, -1.6], [2.1, -1.6], [-1.0, -2.6]].forEach(([x, z], i) => { at(kids[i], x, 0, z, g); kids[i].rotation.y = -x * 0.15; });
+  const fire = new THREE.Group(); kids[0].userData.arms[1].add(fire); fire.position.set(0, -0.62, 0);
+  const flames = [0xff6b00, 0xffa94d, 0xffe066].map((c, i) => { const f = box(0.22 - i * 0.05, 0.3 - i * 0.06, 0.22 - i * 0.05, 0, { m: basic(c), shadow: false }); at(f, 0, -0.15 - i * 0.05, 0, fire); return f; });
+  const ice = box(0.34, 0.5, 0.34, 0, { m: new THREE.MeshLambertMaterial({ color: 0xa5e8ff, transparent: true, opacity: 0.85 }) }); kids[1].userData.arms[1].add(ice); ice.position.set(0, -0.8, 0); ice.rotation.set(0.6, 0.6, 0);
+  const rock = box(0.5, 0.4, 0.45, 0x868e96); at(rock, -1.0, 1.9, -2.6, g);
+  const you = person({ ...YOU, kid: true }); at(you, 1.0, 0, 0.9, g); you.rotation.y = -0.25;
+  return { g, scr, m1, m2, kids, flames, ice, rock, you };
+})();
+mk(0xeef1f5, (tl, t) => {
+  lab.g.visible = true;
+  lab.scr.material = tl > 2.4 ? lab.m2 : lab.m1;
+  lab.kids.forEach((k, i) => { idle(k, t, i); face(k, tl > 2.6 ? 'smug' : 'smile'); });
+  pose(lab.kids[0], { ra: -2.4 }); pose(lab.kids[1], { ra: -2.6 + Math.sin(t * 3) * 0.1 });
+  lab.flames.forEach((f, i) => f.scale.set(1 + Math.sin(t * 25 + i) * 0.2, 1 + Math.sin(t * 31 + i * 2) * 0.35, 1));
+  lab.rock.position.y = 2.0 + Math.sin(t * 2.4) * 0.15; lab.rock.rotation.y = t * 0.8;
+  pose(lab.kids[2], { la: -1.4, ra: -1.4, laz: 0.3, raz: 0.3 });
+  const shock = tl > 2.45;
+  pose(lab.you, { ra: shock ? -0.2 : -1.6, la: shock ? 0.2 : 0, head: shock ? 0.1 : -0.1, y: shock ? Math.abs(Math.sin((tl - 2.45) * 14)) * 0.12 * (1 - prog(tl, 2.45, 0.8)) : 0 });
+  face(lab.you, shock ? 'cry' : 'smile');
+  const k = eInOut(tl / 7.5), sh = shock && tl < 3 ? 0.05 * (1 - (tl - 2.45) / 0.55) : 0;
+  look(V(lerp(0.3, 0, k) + Math.sin(t * 60) * sh, 2.0, lerp(7.0, 6.2, k)), V(0, 1.4, -1.8));
+  anchor('you', lab.you, [0, lab.you.userData.top + 0.12, 0]);
+  anchor('scr', lab.scr, [1.35, 0.0, 0]);
+});
+
+// ---------- 4：運動会（瞬間移動で失格） ----------
+const field = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(60, 0.1, 60, 0xd99a5b), 0, -0.05, -10, g);
+  for (let i = 0; i < 5; i++) at(box(0.06, 0.02, 40, 0xffffff, { shadow: false }), -2.2 + i * 1.1, 0.01, -10, g);
+  at(box(5, 0.02, 0.12, 0xffffff, { shadow: false }), 0, 0.012, 2.5, g);
+  const tape = at(box(4.6, 0.05, 0.03, 0xff3d3d), 0, 1.0, 2.5, g);
+  for (const x of [-2.4, 2.4]) at(box(0.08, 1.2, 0.08, 0xdddddd), x, 0.6, 2.5, g);
+  // テントと万国旗
+  for (const x of [-7, 7]) { const tt = new THREE.Group(); at(tt, x, 0, -4, g); at(box(4, 0.25, 3, 0xffffff), 0, 2.3, 0, tt); at(box(4, 0.3, 0.05, 0xff6b6b), 0, 2.05, 1.5, tt); for (const a of [-1.9, 1.9]) for (const b of [-1.4, 1.4]) at(box(0.08, 2.2, 0.08, 0xaaaaaa), a, 1.1, b, tt); }
+  for (let i = 0; i < 14; i++) { const f = box(0.35, 0.3, 0.02, PAL[i % PAL.length], { shadow: false }); at(f, -6 + i * 0.95, 3.6 - Math.sin(i / 13 * Math.PI) * 0.6, -6, g); f.rotation.z = Math.PI / 4; }
+  const kids = [0, 1, 2, 3].map(i => i === 1 ? person({ ...YOU, kid: true }) : rp(i + 6, { kid: true }));
+  kids.forEach((k, i) => { at(k, -1.65 + i * 1.1, 0, -10, g); k.rotation.y = 0; });
+  const ref = rp(4, { shirt: 0xffffff, pants: 0x222222, style: 'cap', hair: 0x111111 }); at(ref, 3.4, 0, 1.4, g); ref.rotation.y = -1.0;
+  const flag = box(0.4, 0.3, 0.02, 0xff3d3d); ref.userData.arms[1].add(flag); flag.position.set(0, -0.85, 0.15);
+  const crowd = []; for (let i = 0; i < 12; i++) { const p = rp(i, { kid: i % 3 !== 0 }); at(p, -6.5 + (i % 6) * 0.8 + (i > 5 ? 9.4 : 0), 0, -2.3 + (i % 2) * 0.6, g); crowd.push(p); }
+  return { g, kids, ref, tape, crowd };
+})();
+mk(0x9fd8ff, (tl, t) => {
+  field.g.visible = true;
+  const tp = 1.6;
+  field.kids.forEach((k, i) => {
+    const sp = [2.4, 2.25, 2.1, 2.3][i];
+    let z = -10 + sp * tl * 1.4;
+    if (i === 2) { z = tl < tp ? -10 + sp * tl * 1.4 : 2.0; k.visible = !(tl > tp - 0.05 && tl < tp + 0.12); }
+    else k.visible = true;
+    k.position.z = Math.min(z, 3.2); walk(k, tl, 16, 0.9); k.userData.root.rotation.x = 0.2;
+    face(k, i === 2 && tl > tp ? (tl > 2.4 ? 'cry' : 'smug') : 'open');
+    if (i === 2 && tl > tp + 0.1) { pose(k, { la: -2.7, ra: -2.7, laz: 0.4, raz: 0.4 }); if (tl > 2.4) pose(k, { head: 0.3, la: 0.1, ra: 0.1 }); }
+  });
+  const blow = tl > 2.2;
+  pose(field.ref, { ra: blow ? -2.9 : -0.2, la: blow ? -1.6 : 0, y: blow ? Math.abs(Math.sin((tl - 2.2) * 10)) * 0.1 * (1 - prog(tl, 2.2, 1)) : 0 });
+  face(field.ref, blow ? 'angry' : 'smile');
+  field.crowd.forEach((p, i) => { pose(p, { la: -2.6 + Math.sin(t * 9 + i) * 0.3, ra: -2.6 + Math.cos(t * 9 + i) * 0.3, y: Math.abs(Math.sin(t * 8 + i)) * 0.08 }); face(p, 'open'); p.rotation.y = i > 5 ? -0.5 : 0.5; });
+  const k = eInOut(tl / 7.5);
+  look(V(lerp(2.4, 1.6, k), lerp(1.6, 1.3, k), lerp(7.2, 6.4, k)), V(0.3, 0.9, -1.5));
+  anchor('you', field.kids[1], [0, field.kids[1].userData.top + 0.12, 0]);
+  anchor('tp', field.kids[2], [0, 0.6, 0]); anchor('ref', field.ref, [0, field.ref.userData.top + 0.25, 0]);
+});
+
+// ---------- 5：入試会場（心を読む人が退場） ----------
+const exam = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  room(10, 10, 3.3, 0xc49a6c, 0xd8e2d0, g);
+  at(box(4.2, 1.3, 0.08, 0x2b4a3a), 0, 2.2, -4.85, g);
+  const kanj = canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#2b4a3a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f8f9fa'; c.font = "900 72px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('入学試験', w / 2, 105); });
+  at(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), basic(0xffffff, { map: kanj })), 0, 2.2, -4.8, g);
+  const st = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const x = -2.4 + c * 2.4, z = -2.8 + r * 1.9;
+    at(box(1.1, 0.08, 0.7, 0xe9c99a), x, 0.76, z, g); at(box(0.06, 0.76, 0.06, 0x555555), x - 0.48, 0.38, z - 0.28, g); at(box(0.06, 0.76, 0.06, 0x555555), x + 0.48, 0.38, z - 0.28, g);
+    at(box(0.8, 0.01, 0.5, 0xffffff, { shadow: false }), x, 0.81, z + 0.05, g);
+    const isYou = r === 1 && c === 1, isMR = r === 0 && c === 2;
+    const p = isYou ? person({ ...YOU, shirt: 0x2f3a66, tie: 0xffc94a }) : rp(r * 3 + c, { shirt: [0x2f3a66, 0x343a40, 0x364fc7][c], tie: 0xc92a2a });
+    p.rotation.y = 0; at(p, x, -0.12, z - 0.62, g); p.userData.desk = V(x, 0, z - 0.62); p.userData.mr = isMR; p.userData.isYou = isYou; st.push(p);
+  }
+  const mr = st.find(p => p.userData.mr);
+  const aura = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb197fc, transparent: true, opacity: 0.35, depthWrite: false }));
+  mr.userData.head.add(aura); aura.position.y = 0.25;
+  const pr = [rp(9, { shirt: 0x111111, pants: 0x111111, tie: 0x111111, glasses: true, style: 'short' }), rp(4, { shirt: 0x111111, pants: 0x111111, tie: 0x111111, glasses: true, style: 'bald' })];
+  pr.forEach((p, i) => at(p, 4.0, 0, -1.0 + i * 0.7, g));
+  return { g, st, mr, aura, pr };
+})();
+mk(0xd8e2d0, (tl, t) => {
+  exam.g.visible = true;
+  const out = 1.5;
+  exam.st.forEach((p, i) => {
+    const d = p.userData.desk;
+    if (p.userData.mr && tl > out) {
+      const w = prog(tl, out + 0.4, 4);
+      p.position.set(lerp(d.x, 4.6, w), 0, d.z + 0.2); p.rotation.y = lerp(0, Math.PI / 2, prog(tl, out, 0.4)); walk(p, tl, 7, 0.4); face(p, 'cry');
+      return;
+    }
+    p.position.set(d.x, -0.12, d.z); p.rotation.y = 0;
+    pose(p, { ll: -1.45, rl: -1.45, la: -1.0 + Math.sin(t * 9 + i) * 0.08, ra: -1.1 + Math.sin(t * 13 + i) * 0.12, head: 0.35 });
+    face(p, p.userData.mr ? 'smug' : p.userData.isYou ? (tl > out ? 'shock' : 'angry') : 'angry');
+    if (p.userData.isYou && tl > out) pose(p, { ll: -1.45, rl: -1.45, la: -1, ra: -1, head: -0.05 });
+  });
+  exam.aura.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
+  exam.pr.forEach((p, i) => {
+    const a = prog(tl, 0.6, 1.0), w = prog(tl, out + 0.4, 4);
+    const tx = lerp(4.0, exam.mr.position.x + (i ? 0.45 : -0.45), a);
+    p.position.set(tl > out + 0.4 ? exam.mr.position.x + (i ? 0.1 : -0.1) : tx, 0, (tl > out + 0.4 ? exam.mr.position.z + (i ? 0.55 : -0.55) : lerp(-1.0 + i * 0.7, exam.mr.position.z, a)));
+    p.rotation.y = tl > out + 0.4 ? Math.PI / 2 : -Math.PI / 2 + 0.3; walk(p, tl, 7, 0.4); face(p, 'angry');
+  });
+  const k = eInOut(tl / 7.5);
+  look(V(lerp(-1.2, 0.2, k), lerp(2.8, 2.6, k), lerp(5.2, 4.6, k)), V(0.6, 0.9, -1.8));
+  anchor('you', exam.st[4], [0, exam.st[4].userData.top + 0.05, 0]);
+  anchor('mr', exam.mr, [0, exam.mr.userData.top + 0.35, 0]);
+});
+
+// ---------- 6：街（仕事が消えた） ----------
+const city = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(40, 0.1, 60, 0x6c727a), 0, -0.05, -15, g);
+  for (const x of [-3.2, 3.2]) at(box(2.4, 0.16, 60, 0xb9bec5), x, 0.03, -15, g);
+  for (let i = 0; i < 12; i++) at(box(0.15, 0.02, 1.2, 0xffffff, { shadow: false }), 0, 0.01, 3 - i * 3, g);
+  const winTex = canvasTex(64, 64, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#7da7d9'; c.fillRect(10, 10, 18, 18); c.fillRect(36, 10, 18, 18); c.fillRect(10, 36, 18, 18); c.fillRect(36, 36, 18, 18); });
+  winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
+  for (let i = 0; i < 10; i++) for (const s of [-1, 1]) {
+    const h = 4 + hash(i * 2 + s) * 9, w = 3.2, tx = winTex.clone(); tx.needsUpdate = true; tx.repeat.set(3, Math.round(h / 1.2));
+    const b = box(w, h, 3.2, 0, { m: new THREE.MeshLambertMaterial({ color: [0xffe3e3, 0xe7f5ff, 0xfff3bf, 0xe6fcf5, 0xf3f0ff][(i + (s > 0 ? 2 : 0)) % 5], map: tx }) });
+    at(b, s * 6.2, h / 2, 2 - i * 3.6, g);
+  }
+  const lifter = rp(4, { shirt: 0xff922b, style: 'spiky' }); at(lifter, -1.6, 0, -2.6, g);
+  const truck = new THREE.Group(); at(box(1.2, 1.0, 1.6, 0xffffff), 0, 0.5, -0.4, truck); at(box(1.1, 0.8, 0.8, 0x4dabf7), 0, 0.4, 0.8, truck);
+  for (const a of [-0.6, 0.6]) for (const b of [-0.8, 0.8]) at(box(0.12, 0.34, 0.34, 0x222222), a, -0.05, b, truck);
+  at(truck, -1.6, 0, -2.6, g); truck.rotation.y = 0.3;
+  const tk = rp(6, { shirt: 0xb197fc, style: 'long' }); at(tk, 1.8, 0, -4.5, g); tk.rotation.y = -0.5;
+  const sofa = new THREE.Group(); at(box(1.4, 0.4, 0.6, 0xe03131), 0, 0.2, 0, sofa); at(box(1.4, 0.5, 0.15, 0xe03131), 0, 0.5, -0.25, sofa); at(sofa, 1.2, 0, -5.2, g);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), basic(0xd0bfff)); tk.userData.arms[1].add(glow); glow.position.y = -0.62;
+  const you = person({ ...YOU, shirt: 0x495057, pants: 0x343a40, tie: 0xffc94a }); at(you, 1.0, 0, 1.4, g); you.rotation.y = -0.35;
+  const paper = box(0.3, 0.42, 0.01, 0xffffff); you.userData.arms[1].add(paper); paper.position.set(0, -0.62, 0.15);
+  const signT = canvasTex(256, 192, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#212529'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#212529'; c.font = "900 46px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('求人', w / 2, 70); c.fillStyle = '#e03131'; c.font = "900 64px 'Noto Sans JP'"; c.fillText('0件', w / 2, 150); });
+  const sign = new THREE.Group(); at(box(1.3, 1.0, 0.06, 0xffffff), 0, 1.4, 0, sign); at(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), basic(0xffffff, { map: signT })), 0, 1.4, 0.04, sign); at(box(0.08, 0.9, 0.08, 0x555555), 0, 0.45, 0, sign);
+  at(sign, 3.3, 0, -0.6, g); sign.rotation.y = -0.4;
+  const line = []; for (let i = 0; i < 5; i++) { const p = rp(i + 3, { shirt: 0x495057, tie: 0x868e96 }); at(p, 3.6 - i * 0.05, 0, 0.4 - i * -0.75 + 0.2, g); p.rotation.y = -Math.PI / 2 + 0.6; line.push(p); }
+  return { g, lifter, truck, tk, sofa, you, line };
+})();
+mk(0x9fd8ff, (tl, t) => {
+  city.g.visible = true;
+  const up = eBack(prog(tl, 0.5, 0.5));
+  city.truck.position.y = up * 2.15 + Math.sin(t * 3) * 0.03; pose(city.lifter, { la: -3.0 * prog(tl, 0.3, 0.3), ra: -3.0 * prog(tl, 0.3, 0.3), laz: 0.2, raz: 0.2, y: 0 }); face(city.lifter, tl > 0.8 ? 'smug' : 'angry');
+  const fly = eInOut(prog(tl, 1.0, 2.5));
+  city.sofa.position.set(lerp(1.2, -0.6, fly), 0.05 + Math.sin(fly * Math.PI) * 1.8 + fly * 0.4, lerp(-5.2, -7.0, fly)); city.sofa.rotation.y = fly * 1.2;
+  pose(city.tk, { ra: -1.6 + Math.sin(t * 2) * 0.1 }); face(city.tk, 'smile');
+  pose(city.you, { ra: -1.1, head: tl > 2.6 ? 0.35 : 0, y: 0 }); face(city.you, tl > 2.6 ? 'cry' : 'shock');
+  city.line.forEach((p, i) => { idle(p, t, i); pose(p, { head: 0.3 }); face(p, 'cry'); });
+  const k = eInOut(tl / 7.5);
+  look(V(lerp(1.4, 0.8, k), lerp(2.3, 2.1, k), lerp(8.6, 7.6, k)), V(0, 1.7, -2.5));
+  anchor('you', city.you, [0, city.you.userData.top + 0.1, 0]);
+});
+
+// ---------- 7〜8：世界会議 ----------
+const sum = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  room(14, 14, 4.5, 0x23324d, 0x182338, g);
+  at(box(14, 0.06, 0.2, 0xffc94a, { shadow: false }), 0, 3.2, -6.9, g);
+  const tbl = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.12, 40), mat(0x8d5a2b)); tbl.castShadow = tbl.receiveShadow = true; at(tbl, 0, 0.8, -0.6, g);
+  at(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 0.8, 24), mat(0x5c3b1e)), 0, 0.4, -0.6, g);
+  const LC = [0xff6b6b, 0x4dabf7, 0x69db7c, 0xb197fc, 0xff922b];
+  const leaders = LC.map((c, i) => {
+    const a = Math.PI + (i - 2) * 0.62, x = Math.sin(a) * 2.75, z = -0.6 + Math.cos(a) * 2.75;
+    const p = rp(i + 1, { shirt: 0x212529, pants: 0x212529, tie: c, style: ['short', 'bald', 'long', 'short', 'cap'][i], glasses: i === 3 });
+    at(p, x, 0, z, g); p.rotation.y = Math.atan2(-x, -0.6 - z);
+    const au = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.2, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
+    at(au, 0, 1.1, 0, p); p.userData.aura = au;
+    const fl = box(0.24, 0.16, 0.02, c, { shadow: false }); at(fl, Math.sin(a) * 1.75, 1.05, -0.6 + Math.cos(a) * 1.75, g); fl.rotation.y = p.rotation.y;
+    at(box(0.02, 0.3, 0.02, 0xdddddd), Math.sin(a) * 1.75, 0.98, -0.6 + Math.cos(a) * 1.75, g);
+    return p;
+  });
+  const you = person({ ...YOU, shirt: 0x2f3a66, pants: 0x2f3a66, tie: 0xffc94a }); at(you, 0, 0, 4.4, g);
+  return { g, leaders, you };
+})();
+mk(0x182338, (tl, t) => {   // 7：ケンカ
+  sum.g.visible = true; sum.you.visible = false;
+  hemi.color.setHSL(0, 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 8)), 0.75);
+  sum.leaders.forEach((p, i) => {
+    const on = prog(tl, 0.5 + i * 0.25, 0.3);
+    p.userData.aura.material.opacity = 0.32 * on + Math.sin(t * 20 + i) * 0.06 * on;
+    pose(p, { la: -2.4 * on + Math.sin(t * 7 + i) * 0.2 * on, ra: -1.4 * on, y: Math.abs(Math.sin(t * 6 + i)) * 0.06 * on }); face(p, on > 0.5 ? 'angry' : 'normal');
+  });
+  const a = 0.3 + tl * 0.07, sh = tl > 3.4 && tl < 4 ? 0.1 * (1 - (tl - 3.4) / 0.6) : 0;
+  look(V(Math.sin(a) * 6.4 + Math.sin(t * 60) * sh, 4.2, -0.6 + Math.cos(a) * 6.4), V(0, 1.0, -0.6));
+  sum.leaders.forEach((p, i) => anchor('L' + i, p, [0, p.userData.top + 0.2, 0]));
+});
+mk(0x182338, (tl, t) => {   // 8：じゃんけん
+  sum.g.visible = true; sum.you.visible = true; hemi.color.setRGB(1, 1, 1);
+  const w = prog(tl, 0.2, 1.6);
+  sum.you.position.set(0, 0, lerp(4.6, 2.3, w)); sum.you.rotation.y = Math.PI; if (w < 1) walk(sum.you, tl, 7, 0.45);
+  const j = tl > 2.4;
+  sum.leaders.forEach((p, i) => {
+    p.userData.aura.material.opacity = 0;
+    pose(p, { ra: j ? (tl < 3.8 ? -1.3 + Math.abs(Math.sin(tl * 9)) * 0.3 : -1.4) : 0, head: tl > 4.0 ? -0.2 : 0, y: tl > 4.0 ? Math.abs(Math.sin((tl - 4) * 12)) * 0.1 * (1 - prog(tl, 4, 0.8)) : 0 });
+    face(p, tl > 4.0 ? 'shock' : 'angry');
+  });
+  if (w >= 1) pose(sum.you, { ra: j ? (tl < 3.8 ? -1.3 + Math.abs(Math.sin(tl * 9)) * 0.3 : -1.5) : 0 });
+  face(sum.you, tl > 4.0 ? 'smug' : 'normal');
+  const k = eInOut(prog(tl, 0, 5));
+  look(V(lerp(0.8, 1.4, k), lerp(2.6, 2.2, k), lerp(6.6, 4.4, k)), V(0, 1.1, -0.4));
+  anchor('you', sum.you, [0, sum.you.userData.top + 0.12, 0]);
+  anchor('yh', sum.you, [0.35, 1.9, -0.5]); anchor('L2h', sum.leaders[2], [0, 1.9, 0.4]);
+  sum.leaders.forEach((p, i) => anchor('L' + i, p, [0, p.userData.top + 0.15, 0]));
+});
+
+// ---------- 9：表彰台と大観衆 ----------
+const fin = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(50, 0.1, 50, 0x1b2a41), 0, -0.05, -5, g);
+  at(box(8, 1.0, 3.5, 0x343a40), 0, 0.5, -3.5, g);
+  at(box(1.4, 1.0, 1.2, 0xffd43b), 0, 1.5, -3.4, g);
+  const n1 = canvasTex(128, 128, (c) => { c.fillStyle = '#ffd43b'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#7a5b00'; c.font = "900 96px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('1', 64, 100); });
+  at(new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), basic(0xffffff, { map: n1 })), 0, 1.5, -2.79, g);
+  const beams = [-3, 3].map(x => { const b = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3bf, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide })); at(b, x, 6, -3.4, g); return b; });
+  const you = person({ ...YOU, shirt: 0x2f3a66, pants: 0x2f3a66, tie: 0xffc94a }); at(you, 0, 2.0, -3.4, g);
+  const crowd = []; for (let i = 0; i < 34; i++) { const p = rp(i); at(p, -5 + (i % 9) * 1.25 + (hash(i) - 0.5) * 0.4, 0, -0.4 + Math.floor(i / 9) * 1.1 + hash(i + 5) * 0.3, g); p.rotation.y = Math.PI + (hash(i + 2) - 0.5) * 0.5; crowd.push(p); }
+  const conf = []; const cg = new THREE.PlaneGeometry(0.12, 0.08);
+  for (let i = 0; i < 120; i++) { const m = new THREE.Mesh(cg, basic(PAL[i % PAL.length], { side: THREE.DoubleSide })); g.add(m); conf.push(m); }
+  return { g, you, crowd, conf, beams };
+})();
+mk(0x101a2e, (tl, t) => {
+  fin.g.visible = true; hemi.color.setRGB(1, 1, 1);
+  pose(fin.you, { la: -3.0 * eBack(prog(tl, 0.2, 0.4)), laz: 0.15, ra: 0.1, y: Math.abs(Math.sin(t * 3)) * 0.04 }); face(fin.you, 'smile');
+  fin.crowd.forEach((p, i) => { pose(p, { la: -2.7 + Math.sin(t * 8 + i) * 0.3, ra: -2.7 + Math.cos(t * 8 + i) * 0.3, y: Math.abs(Math.sin(t * 7 + i * 0.7)) * 0.12 }); face(p, 'open'); });
+  fin.beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 1.2 + i * 2) * 0.35; });
+  fin.conf.forEach((m, i) => {
+    const sp = 0.7 + hash(i) * 0.6, ph = hash(i + 9) * 8;
+    m.position.set(-5 + hash(i + 1) * 10 + Math.sin(t * 2 + i) * 0.3, 7 - ((tl * sp + ph) % 8), -5 + hash(i + 2) * 7); m.rotation.set(t * 5 * hash(i + 3), t * 4 * hash(i + 4), 0);
+  });
+  const k = eInOut(tl / 9);
+  look(V(lerp(0.4, 0, k), lerp(3.0, 2.8, k), lerp(7.4, 5.6, k)), V(0, 2.9, -3.4));
+  anchor('you', fin.you, [0, fin.you.userData.top + 0.12, 0]);
+});
+
+// ============================================================
+//  2D（HUD・文字・演出）
+// ============================================================
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+const F = (w, s) => `${w} ${s}px 'Noto Sans JP', 'Noto Color Emoji', sans-serif`;
+const fmt = n => Math.round(n).toLocaleString('en-US');
+// 「a|b|c」の b を強調色で描く（揃えは left / center）
+function rich(str, x, y, size, align = 'left', col = '#fff', hi = ACC, stroke = 0){
+  const parts = str.split('|'); X.font = F(900, size); X.textBaseline = 'alphabetic';
+  const ws = parts.map(p => X.measureText(p).width), tw = ws.reduce((a, b) => a + b, 0);
+  let cx = align === 'center' ? x - tw / 2 : x;
+  parts.forEach((p, i) => {
+    if (stroke) { X.lineWidth = stroke; X.strokeStyle = 'rgba(0,0,0,.85)'; X.lineJoin = 'round'; X.strokeText(p, cx, y); }
+    X.fillStyle = i % 2 ? hi : col; X.fillText(p, cx, y); cx += ws[i];
+  });
+  return tw;
+}
+function txt(s, x, y, size, col = '#fff', align = 'left', w = 900, stroke = 0){
+  X.font = F(w, size); X.textAlign = align;
+  if (stroke) { X.lineWidth = stroke; X.strokeStyle = 'rgba(0,0,0,.85)'; X.lineJoin = 'round'; X.strokeText(s, x, y); }
+  X.fillStyle = col; X.fillText(s, x, y); X.textAlign = 'left';
+}
+function corners(a){
+  X.strokeStyle = `rgba(255,255,255,${0.9 * a})`; X.lineWidth = 6; const L = 70, x0 = 70, y0 = 270, x1 = 1010, y1 = 1660;
+  [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, sx, sy]) => { X.beginPath(); X.moveTo(x + sx * L, y); X.lineTo(x, y); X.lineTo(x, y + sy * L); X.stroke(); });
+}
+function grads(){
+  let g = X.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, 'rgba(8,10,20,.78)'); g.addColorStop(1, 'rgba(8,10,20,0)'); X.fillStyle = g; X.fillRect(0, 0, W, 640);
+  g = X.createLinearGradient(0, 1180, 0, 1920); g.addColorStop(0, 'rgba(8,10,20,0)'); g.addColorStop(0.55, 'rgba(8,10,20,.72)'); g.addColorStop(1, 'rgba(8,10,20,.9)'); X.fillStyle = g; X.fillRect(0, 1180, W, 740);
+}
+function tag(name, label = 'あなた', a = 1){
+  const p = ANCH[name]; if (!p || !p[2]) return;
+  X.save(); X.globalAlpha = a; const [x, y] = p; X.font = F(900, 38); const w = X.measureText(label).width + 36;
+  X.fillStyle = ACC; X.beginPath(); X.roundRect(x - w / 2, y - 96, w, 60, 14); X.fill();
+  X.beginPath(); X.moveTo(x - 16, y - 37); X.lineTo(x + 16, y - 37); X.lineTo(x, y - 14); X.fill();
+  txt(label, x, y - 52, 38, '#1b1b1b', 'center'); X.restore();
+}
+function mark(s, x, y, size, col, rot = 0, sc = 1){
+  if (sc <= 0) return; X.save(); X.translate(x, y); X.rotate(rot); X.scale(sc, sc);
+  txt(s, 0, size * 0.35, size, col, 'center', 900, size * 0.22); X.restore();
+}
+function hud(i, tl, t){
+  const b = BEATS[i], prev = BEATS[i - 1];
+  // 左上：タイトル・項目・巨大な数字
+  rich(SHORT, 64, 132, 34, 'left', 'rgba(255,255,255,.92)');
+  txt(b.label, 64, 196, 38, 'rgba(255,255,255,.85)');
+  const from = prev && prev.label === b.label ? prev.num : 0, roll = eOut(prog(tl, 0.1, i === 9 ? 1.6 : 0.6));
+  const n = lerp(from, b.num, roll), pop = 1 + 0.12 * (1 - eOut(prog(tl, 0.1 + (i === 9 ? 1.6 : 0.6), 0.25))) * (from !== b.num ? 1 : 0);
+  X.save(); X.translate(64, 352); X.scale(pop, pop); X.font = F(900, 168); X.fillStyle = '#fff'; X.fillText(fmt(n), 0, 0);
+  const nw = X.measureText(fmt(n)).width; X.font = F(900, 66); X.fillText(b.unit, nw + 10, 0); X.restore();
+  // 右上：REC と赤いバッジ
+  const rec = Math.floor(t); if (Math.floor(t * 1.6) % 2 === 0) { X.fillStyle = RED; X.beginPath(); X.arc(842, 120, 11, 0, 7); X.fill(); }
+  txt(`REC ${String(Math.floor(rec / 60)).padStart(2, '0')}:${String(rec % 60).padStart(2, '0')}`, 1016, 132, 34, '#fff', 'right');
+  const bs = eBack(prog(tl, 0.25, 0.3)); if (bs > 0) {
+    X.save(); X.font = F(900, 34); const bw = X.measureText('▲ ' + b.badge).width + 40; X.translate(1016 - bw / 2, 190); X.scale(bs, bs);
+    X.fillStyle = RED; X.beginPath(); X.roundRect(-bw / 2, -30, bw, 60, 10); X.fill(); txt('▲ ' + b.badge, 0, 12, 34, '#fff', 'center'); X.restore();
+  }
+  // 下：見出し＋説明
+  const hi = eOut(prog(tl, 0.15, 0.35));
+  X.save(); X.globalAlpha = hi; X.translate(lerp(-60, 0, hi), 0);
+  X.fillStyle = ACC; X.fillRect(64, 1478, 12, 150);
+  rich(b.head, 104, 1548, 74, 'left', '#fff', ACC, 0);
+  txt(b.sub, 106, 1612, 37, 'rgba(255,255,255,.9)', 'left', 700);
+  X.restore();
+}
+function fx2d(i, tl, t){
+  if (i === 1) {
+    if (tl > 0.25 && tl < 2.6) { const [x, y] = ANCH.cry; for (let r = 0; r < 3; r++) { const k = ((tl * 1.6 + r / 3) % 1); X.strokeStyle = `rgba(255,255,255,${(1 - k) * 0.9})`; X.lineWidth = 10; X.beginPath(); X.arc(x, y, 60 + k * 380, 0, 7); X.stroke(); } if (tl < 1.3) mark('オギャー!!', 540, 760, 110, '#fff', -0.08, eBack(prog(tl, 0.3, 0.25))); }
+    if (tl > 1.3 && tl < 3.2) mark('パリーン!!', 540, 1250, 130, '#9fe3ff', 0.08, eBack(prog(tl, 1.3, 0.25)));
+  }
+  if (i === 2 && tl > 0.8) { const [x, y] = ANCH.zz; mark('ふわ〜', x + 40, y - 120 + Math.sin(t * 2) * 10, 70, '#fff', -0.1, eBack(prog(tl, 0.8, 0.3))); mark('Zzz', 820, 640 + Math.sin(t * 2.4) * 12, 66, '#bfe3ff', 0.1, eBack(prog(tl, 1.0, 0.3))); }
+  if (i === 3 && tl > 2.45) { const [x, y] = ANCH.scr; mark('E', x - 20, y + 10, 250, RED, -0.12, eBack(prog(tl, 2.45, 0.25)) * (1 + 0.05 * Math.sin(t * 9))); mark('クスクス…', 280, 1240, 62, '#fff', -0.06, eBack(prog(tl, 2.9, 0.3))); }
+  if (i === 4) {
+    if (tl > 1.5 && tl < 2.0) { const [x, y] = ANCH.tp; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28 + tl * 9, r = 40 + (tl - 1.5) * 500; txt('✦', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, 50, '#ffe066', 'center'); } }
+    if (tl > 1.6) mark('シュン!', ANCH.tp[0], ANCH.tp[1] - 160, 80, '#fff', 0.1, eBack(prog(tl, 1.6, 0.25)) * (tl < 2.3 ? 1 : 0));
+    if (tl > 2.2) { const [x, y] = ANCH.ref; mark('ピーッ!', x - 80, y - 60, 84, '#fff', -0.1, eBack(prog(tl, 2.2, 0.25))); mark('失格!!', 540, 1250, 150, RED, -0.08, eBack(prog(tl, 2.5, 0.3))); }
+  }
+  if (i === 5) {
+    const [x, y] = ANCH.mr;
+    if (tl > 0.3 && tl < 1.5) { X.save(); X.fillStyle = 'rgba(255,255,255,.95)'; X.beginPath(); X.roundRect(x - 210, y - 210, 420, 120, 40); X.fill(); X.restore(); txt('答えは「3」…', x, y - 128, 46, '#5f3dc4', 'center'); }
+    if (tl > 2.0) mark('退場!!', 540, 1250, 150, RED, -0.06, eBack(prog(tl, 2.0, 0.3)));
+  }
+  if (i === 6 && tl > 0.8) mark('ヒョイ', 300, 640, 80, '#fff', -0.1, eBack(prog(tl, 0.8, 0.3)));
+  if (i === 7) {
+    const L = [0, 1, 2, 3, 4].map(k => ANCH['L' + k]);
+    if (tl > 1.0) for (let k = 0; k < 5; k++) { const a = L[k], b2 = L[(k + 2) % 5]; if (!a || !b2) continue; X.strokeStyle = ['#ff6b6b', '#4dabf7', '#69db7c', '#b197fc', '#ff922b'][k]; X.lineWidth = 9; X.beginPath(); X.moveTo(a[0], a[1]); for (let s = 1; s <= 8; s++) { const u = s / 8; X.lineTo(lerp(a[0], b2[0], u) + (s < 8 ? (hash(k * 9 + s + Math.floor(t * 14)) - 0.5) * 70 : 0), lerp(a[1], b2[1], u) + (s < 8 ? (hash(k * 7 + s + Math.floor(t * 14) + 3) - 0.5) * 70 : 0)); } X.stroke(); }
+    if (tl > 3.4) { X.fillStyle = `rgba(255,255,255,${0.8 * (1 - prog(tl, 3.4, 0.35))})`; X.fillRect(0, 0, W, H); mark('ドカーン!!', 540, 820, 140, '#ff922b', -0.06, eBack(prog(tl, 3.4, 0.3))); }
+  }
+  if (i === 8) {
+    if (tl > 2.4 && tl < 3.8) mark(tl < 3.0 ? 'じゃん…' : 'けん…', 540, 820, 120, '#fff', 0, eBack(prog(tl, tl < 3.0 ? 2.4 : 3.0, 0.2)));
+    if (tl > 3.8) {
+      mark('ぽん!!', 540, 820, 170, ACC, -0.06, eBack(prog(tl, 3.8, 0.25)));
+      const s = eBack(prog(tl, 3.8, 0.25)); if (ANCH.yh) { X.save(); X.translate(ANCH.yh[0], ANCH.yh[1] - 40); X.scale(s, s); txt('✋', 0, 40, 130, '#fff', 'center', 400); X.restore(); }
+      [0, 1, 2, 3, 4].forEach(k => { const a = ANCH['L' + k]; if (!a || !a[2]) return; X.save(); X.translate(a[0], a[1] - 70); X.scale(s * 0.7, s * 0.7); txt('✊', 0, 40, 110, '#fff', 'center', 400); X.restore(); });
+    }
+    if (tl > 4.3) mark('全員に勝利!!', 540, 1280, 104, '#fff', 0.05, eBack(prog(tl, 4.3, 0.3)));
+  }
+  if (i === 9) {
+    if (tl > 1.8 && tl < 6.6) mark('最強!!', 540, 1250, 150, ACC, -0.08, eBack(prog(tl, 1.8, 0.3)));
+    if (tl > 6.6) { const s = eBack(prog(tl, 6.6, 0.3)); X.save(); X.translate(540, 1090); X.scale(s, s); X.font = F(900, 52); const w = X.measureText(CTA).width + 70; X.fillStyle = 'rgba(255,255,255,.96)'; X.beginPath(); X.roundRect(-w / 2, -54, w, 108, 54); X.fill(); txt(CTA, 0, 18, 52, '#1b1b1b', 'center'); X.restore(); }
+  }
+}
+function opener(t){
+  corners(1);
+  X.textAlign = 'left';
+  rich(TITLE[0], 540, 560, 92, 'center', '#fff', ACC, 18); rich(TITLE[1], 540, 680, 92, 'center', '#fff', ACC, 18);
+  txt(SETUP, 540, 770, 40, 'rgba(255,255,255,.95)', 'center', 700, 8);
+  const left = Math.max(0, 3 - t), s = Math.floor(left), cs = Math.floor((left - s) * 100);
+  txt(CD.label, 120, 1300, 40, 'rgba(255,255,255,.9)', 'left', 900, 8);
+  txt(`0:0${s}.${String(cs).padStart(2, '0')}`, 112, 1470, 176, '#fff', 'left', 900, 14);
+  txt(CD.fact, 122, 1545, 34, 'rgba(255,255,255,.9)', 'left', 700, 7);
+  tag('you', 'あなた', eOut(prog(t, 0.6, 0.3)));
+}
+
+// ============================================================
+//  1フレーム描画
+// ============================================================
+function sceneAt(t){ for (let i = S.length - 2; i >= 0; i--) if (t >= S[i]) return i; return 0; }
+window.renderAt = (t) => {
+  t = clamp(t, 0, DURATION - 1e-4);
+  const i = sceneAt(t), tl = t - S[i];
+  [nur.g, kg.g, lab.g, field.g, exam.g, city.g, sum.g, fin.g].forEach(g => g.visible = false);
+  hemi.color.setRGB(1, 1, 1);
+  SCN[i].update(tl, t, i); scene.background = SCN[i].bg;
+  renderer.render(scene, camera);
+  // 場面の頭は少しズームから戻す（パンチイン）
+  const z = i ? 1 + 0.07 * (1 - eOut(prog(tl, 0, 0.35))) : 1;
+  X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  X.drawImage(glc, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z);
+  grads();
+  if (i === 0) opener(t);
+  else {
+    fx2d(i, tl, t);
+    if (ANCH.you && i !== 7) tag('you', 'あなた', eOut(prog(tl, 0.4, 0.3)));
+    hud(i, tl, t);
+    if (tl < 0.16) { X.fillStyle = `rgba(255,255,255,${0.85 * (1 - tl / 0.16)})`; X.fillRect(0, 0, W, H); }
+  }
+  delete ANCH.you;
+};
+
+// フォント（使う文字だけ読み込む）
+const ALL = [TITLE.join(''), SETUP, CD.label, CD.fact, SHORT, CTA, ...BEATS.filter(Boolean).flatMap(b => [b.label, b.unit, b.badge, b.head, b.sub]),
+  'REC0123456789:.,▲あなたオギャー!!パリーンふわ〜Zzzクスクス…Eシュンピーッ失格退場答えは「3」ヒョイドカーンじゃんけんぽん全員に勝利最強能力ほのおこおりねんりき入学試験求人0件'].join('');
+window.fontsReady = Promise.all([700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans JP'`, ALL)).concat([document.fonts.load("40px 'Noto Color Emoji'", '✋✊✦')]))
+  .then(() => { window.ready3d = true; window.renderAt(0); });
+
+// プレビュー再生
+if (!window.EXPORT) {
+  let playing = false, t0 = 0, base = 0; const seek = document.getElementById('seek'), tm = document.getElementById('tm');
+  document.getElementById('play').onclick = () => { playing = !playing; t0 = performance.now(); base = seek.value / 1000 * DURATION; };
+  seek.oninput = () => { base = seek.value / 1000 * DURATION; window.renderAt(base); tm.textContent = base.toFixed(1); };
+  const loop = () => { if (playing) { const t = base + (performance.now() - t0) / 1000; if (t > DURATION) { playing = false; } else { window.renderAt(t); seek.value = t / DURATION * 1000; tm.textContent = t.toFixed(1); } } requestAnimationFrame(loop); };
+  loop();
+}
+</script>
+</body>
+</html>
