@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もしもあの日、鬼の封印を断っていたら？</title>
+<link rel="stylesheet" href="fonts/noto900.css">
+<style>
+  html,body{margin:0;background:#000;color:#fff;font-family:sans-serif}
+  canvas{height:90vh;display:block;margin:10px auto;aspect-ratio:9/16}
+  .ui{display:flex;gap:10px;justify-content:center;align-items:center}
+  input[type=range]{width:420px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="ui"><button id="play">Play / Pause</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0.0</span></div>
+<script type="module">
+import { THREE, W, H, glc, renderer, scene, camera, hemi, sun, clamp, lerp, eOut, eIn, eInOut, eBack, prog, hash, V,
+  mat, basic, box, at, canvasTex, person, face, pose, walk, idle, ANCH, anchor, look, room } from './engine.js';
+
+// ============================================================
+//  台本（全部ここで調整できる）
+// ============================================================
+const ACC = '#ffc94a', RED = '#ff3d3d';
+const TITLE = ['もしもあの日、|鬼の封印|を', '断っていたら？'];
+const SETUP = 'あなたは17歳。鬼の封印を体に宿してほしいと頼まれた';
+const CD = { label: '返事まで', fact: '日本には、神社が約8万社ある' };
+const SHORT = 'あの日、|鬼の封印|を断っていたら？';
+const S = [0, 3.0, 9.5, 16, 22.5, 29, 35.5, 42.5, 50, 58, 68];
+const BEATS = [
+  null,
+  { label: 'あなたが断ってから', num: 0, unit: '日', badge: '拒否', head: 'あなたは|断った|', sub: '封印の器が見つからないまま、夜が明けた' },
+  { label: 'あなたが断ってから', num: 3, unit: '日', badge: '封印崩壊', head: '封印が|割れた|', sub: '鬼のかけら20個が、日本中に飛び散った' },
+  { label: 'あなたが断ってから', num: 30, unit: '日', badge: '鬼対策庁', head: '夜の|外出禁止|が法律に', sub: '夜9時をすぎると、町から人が消えた' },
+  { label: 'あなたが断ってから', num: 180, unit: '日', badge: '鬼保険', head: '|鬼保険|が月3万円に', sub: 'かけらが落ちた町は、家の値段が10分の1' },
+  { label: 'あなたが断ってから', num: 365, unit: '日', badge: '適合者0人', head: '授業に|封印術|が増えた', sub: 'でも、かけらを宿せる人は1人も見つからない' },
+  { label: 'あなたが断ってから', num: 1095, unit: '日', badge: '鬼 復活', head: '鬼が|目を覚ました|', sub: '集まった20個のかけらが、ひとつになった' },
+  { label: '札を持った人', num: 1, unit: '人', badge: '最後の方法', head: 'ひとりで無理なら|みんなで|', sub: '封印を1万枚の札に分けて、1人1枚ずつ持つ' },
+  { label: '札を持った人', num: 10000, unit: '人', badge: '封印', head: 'あなたは|もう逃げなかった|', sub: 'となりの知らない人が、震える手を握ってくれた' },
+  { label: '札を持った人', num: 10000, unit: '人', badge: '夜明け', head: '重さは|分ければ|軽くなる', sub: '1万人で持った封印は、ひとり分よりずっと軽かった' },
+];
+const CTA = 'あなたが一緒に背負いたい人は、誰ですか？';
+const DURATION = S[S.length - 1];
+const sfx = [
+  { t: 0.0, type: 'tick1' }, { t: 1.0, type: 'tick1' }, { t: 2.0, type: 'tick1' },
+  ...S.slice(1, 7).map(t => ({ t, type: 'swap' })), ...S.slice(7, -1).map(t => ({ t, type: 'whoosh' })),
+  { t: S[1] + 0.6, type: 'hum' }, { t: S[1] + 3.6, type: 'step' }, { t: S[1] + 4.1, type: 'step' }, { t: S[1] + 4.6, type: 'step' },
+  { t: S[2] + 0.3, type: 'curse' }, { t: S[2] + 1.6, type: 'shatter' }, { t: S[2] + 1.65, type: 'boom' }, { t: S[2] + 2.0, type: 'whine' },
+  { t: S[3] + 0.4, type: 'alarm' }, { t: S[3] + 2.2, type: 'step' }, { t: S[3] + 2.7, type: 'step' },
+  { t: S[4] + 0.6, type: 'paper' }, { t: S[4] + 2.0, type: 'coin' }, { t: S[4] + 3.2, type: 'x' },
+  { t: S[5] + 0.8, type: 'paper' }, { t: S[5] + 2.6, type: 'buzz' }, { t: S[5] + 2.65, type: 'stamp' },
+  { t: S[6] + 0.2, type: 'growl' }, { t: S[6] + 1.4, type: 'boom' }, { t: S[6] + 2.6, type: 'crowd' }, { t: S[6] + 4.2, type: 'boom' },
+  { t: S[7] + 1.2, type: 'paper' }, { t: S[7] + 3.6, type: 'heart' },
+  { t: S[8] + 0.6, type: 'sparkle' }, { t: S[8] + 2.2, type: 'heart' }, { t: S[8] + 4.0, type: 'kiin' }, { t: S[8] + 5.4, type: 'sparkle' },
+  { t: S[9] + 0.4, type: 'bird' }, { t: S[9] + 2.0, type: 'chime' }, { t: S[9] + 7.6, type: 'ding' },
+];
+const bgm = [{ type: 'epic', t0: 0, t1: S[3] }, { type: 'phonk', t0: S[3], t1: S[6] }, { type: 'epic', t0: S[7], t1: DURATION }];
+const CAPS = BEATS.map((b, i) => b && ({ t0: S[i], t1: S[i + 1], text: b.head.replaceAll('|', '') + '\n' + b.sub })).filter(Boolean);
+CAPS.unshift({ t0: 0, t1: S[1], text: TITLE.join('').replaceAll('|', '') });
+window.TIMELINE = { DURATION, CAPS, sfx, bgm };
+window.DURATION = DURATION;
+
+// ============================================================
+//  3Dの舞台
+// ============================================================
+const YOU = { shirt: 0xffc94a, pants: 0x2f3a66, hair: 0x3a2616, style: 'spiky' };
+const SCN = [];
+const mk = (bg, update) => { const g = new THREE.Group(); scene.add(g); const s = { g, bg: new THREE.Color(bg), update }; SCN.push(s); return s; };
+const PAL = [0xff6b6b, 0x4dabf7, 0x69db7c, 0xb197fc, 0xff922b, 0x38d9a9, 0xf783ac, 0x74c0fc, 0xffd43b, 0x868e96];
+const HAIR = [0x2b2026, 0x6b3e1f, 0x111111, 0xc28b4a, 0x3d2b1f, 0x8a5a2b];
+const rp = (i, extra = {}) => person({ shirt: PAL[i % PAL.length], hair: HAIR[i % HAIR.length], pants: [0x2e3550, 0x3b3b3b, 0x5a4636, 0x23395b][i % 4],
+  style: ['short', 'long', 'bun', 'short', 'spiky', 'long'][i % 6], skin: [0xf3cfb3, 0xe8b996, 0xf7d9c4, 0xd9a47e][i % 4], ...extra });
+const tagTex = {};
+
+
+const KEEPER = { shirt: 0xf8f9fa, pants: 0x9c36b5, hair: 0xdee2e6, style: 'short', skin: 0xe8c3a0, glasses: true };
+const night = (r = 0.35, g = 0.42, b = 0.75) => { hemi.color.setRGB(r, g, b); sun.intensity = 0.5; };
+const BOX = new THREE.Vector3(0, 1.15, -1.0);
+
+// ---------- 神社 ----------
+const shrine = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(40, 0.1, 40, 0xbfb8a8), 0, -0.05, -6, g);
+  for (let i = 0; i < 7; i++) at(box(1.2, 0.04, 0.9, 0x9e9689), 0, 0.02, 3 - i * 1.0, g);
+  // 鳥居
+  const tor = new THREE.Group(); at(tor, 0, 0, 3.2, g);
+  for (const x of [-1.9, 1.9]) at(box(0.32, 4.2, 0.32, 0xe03131), x, 2.1, 0, tor);
+  at(box(5.4, 0.32, 0.45, 0x212529), 0, 4.35, 0, tor); at(box(4.6, 0.24, 0.3, 0xe03131), 0, 3.6, 0, tor);
+  // お社
+  at(box(6, 0.6, 4, 0x8d8172), 0, 0.3, -5.5, g);
+  at(box(5, 2.6, 3, 0x8d5a2b), 0, 1.9, -5.5, g);
+  for (const s of [-1, 1]) { const r = at(box(6.4, 0.25, 2.6, 0x343a40), s * 1.55, 3.8, -5.5, g); r.rotation.z = s * -0.55; }
+  at(box(1.6, 1.4, 0.1, 0xf1e3c8), 0, 1.9, -3.98, g);
+  // 石灯籠
+  const lamps = [];
+  for (const x of [-2.6, 2.6]) { at(box(0.3, 1.2, 0.3, 0xadb5bd), x, 0.6, -1.4, g); at(box(0.6, 0.15, 0.6, 0x868e96), x, 1.25, -1.4, g); lamps.push(at(box(0.36, 0.36, 0.36, 0, { m: basic(0xffd43b), shadow: false }), x, 1.5, -1.4, g)); at(box(0.6, 0.15, 0.6, 0x868e96), x, 1.75, -1.4, g); }
+  // 木
+  for (let i = 0; i < 10; i++) { const x = (i % 2 ? 1 : -1) * (5 + hash(i) * 4), z = -2 - i * 1.3; at(box(0.4, 3, 0.4, 0x5c3b1e), x, 1.5, z, g); at(box(2.2, 2.6, 2.2, 0x2b8a3e), x, 4, z, g); }
+  // 封印の箱
+  at(box(0.6, 0.8, 0.6, 0x5c3b1e), 0, 0.4, -1.0, g);
+  const sealBox = new THREE.Group(); at(sealBox, BOX.x, BOX.y, BOX.z, g);
+  at(box(0.6, 0.5, 0.6, 0x3d2b1f), 0, 0, 0, sealBox);
+  for (const r of [-0.4, 0.4]) { const s = at(box(0.66, 0.08, 0.02, 0xffffff, { shadow: false }), 0, 0.05, 0.31, sealBox); s.rotation.z = r; }
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.54, 0.64), new THREE.MeshBasicMaterial({ color: 0xb197fc, transparent: true, opacity: 0.0, depthWrite: false })); sealBox.add(core);
+  const shards = [];
+  for (let i = 0; i < 20; i++) { const s = box(0.14, 0.22, 0.14, 0, { m: basic(0xd0bfff), shadow: false }); g.add(s); s.visible = false; shards.push(s); }
+  const keeper = person(KEEPER); at(keeper, 0.9, 0, -0.4, g); keeper.rotation.y = -1.2;
+  const you = person(YOU); at(you, -0.9, 0, -0.2, g); you.rotation.y = 1.2;
+  const people = []; for (let i = 0; i < 6; i++) { const p = rp(i + 2); at(p, -2.2 + i * 0.9, 0, 0.9 + (i % 2) * 0.5, g); p.rotation.y = Math.PI + (hash(i) - 0.5) * 0.6; p.visible = false; people.push(p); }
+  return { g, sealBox, core, shards, keeper, you, lamps, people };
+})();
+const shrineReset = () => { shrine.g.visible = true; shrine.shards.forEach(s => s.visible = false); shrine.sealBox.visible = true; shrine.core.material.opacity = 0; shrine.people.forEach(p => p.visible = false); };
+mk(0x0f1730, (tl, t) => {   // 0：オープニング
+  shrineReset(); night();
+  shrine.core.material.opacity = 0.35 + 0.2 * Math.sin(t * 5);
+  pose(shrine.keeper, { lean: 0.35, head: 0.2, la: -0.5, ra: -0.5 }); face(shrine.keeper, 'normal'); idle(shrine.you, t); face(shrine.you, 'shock');
+  shrine.you.position.set(-0.9, 0, -0.2); shrine.you.rotation.y = 1.2;
+  const k = eInOut(tl / 3);
+  look(V(lerp(0.4, 0, k), lerp(1.5, 1.4, k), lerp(7.4, 6.4, k)), V(0, 1.9, -0.6));
+  anchor('you', shrine.you, [0, shrine.you.userData.top + 0.1, 0]);
+});
+mk(0x0f1730, (tl, t) => {   // 1：断った
+  shrineReset(); night();
+  shrine.core.material.opacity = 0.35 + 0.2 * Math.sin(t * 5);
+  const bow = eInOut(prog(tl, 0.3, 0.6));
+  pose(shrine.keeper, { lean: 0.35 + 0.4 * bow, head: 0.3 * bow, la: -0.6, ra: -0.6 }); face(shrine.keeper, tl > 4 ? 'cry' : 'normal');
+  const turn = eInOut(prog(tl, 3.2, 0.5)), go = prog(tl, 3.6, 3);
+  shrine.you.rotation.y = lerp(1.2, 2.6, turn); shrine.you.position.set(lerp(-0.9, -2.6, go), 0, lerp(-0.2, 3.0, go));
+  if (tl > 3.6) walk(shrine.you, tl, 7, 0.45); else { idle(shrine.you, t); shrine.you.userData.neck.rotation.y = tl > 2.2 && tl < 3.2 ? Math.sin((tl - 2.2) * 14) * 0.35 : 0; }
+  face(shrine.you, tl > 2.2 ? 'cry' : 'shock');
+  const k = eInOut(tl / 6.5);
+  look(V(lerp(0.4, 1.2, k), lerp(2.0, 2.4, k), lerp(6.4, 7.6, k)), V(-0.4, 0.8, -0.2));
+  anchor('you', shrine.you, [0, shrine.you.userData.top + 0.1, 0]); anchor('keeper', shrine.keeper, [0, shrine.keeper.userData.top, 0]);
+});
+mk(0x0f1730, (tl, t) => {   // 2：割れた
+  shrineReset(); night(0.45, 0.35, 0.8); shrine.you.visible = false;
+  const ts = 1.6, pre = prog(tl, 0, ts);
+  shrine.core.material.opacity = tl < ts ? 0.4 + 0.5 * pre * (0.5 + 0.5 * Math.sin(t * (10 + 40 * pre))) : 0;
+  shrine.sealBox.visible = tl < ts; shrine.sealBox.rotation.z = Math.sin(t * 50) * 0.05 * pre;
+  shrine.shards.forEach((s, i) => {
+    const d = tl - ts; s.visible = d > 0; if (d <= 0) return;
+    const a = i / 20 * Math.PI * 2, sp = 2.5 + hash(i) * 3;
+    s.position.set(BOX.x + Math.cos(a) * sp * d * 0.8, BOX.y + d * (4 + hash(i + 3) * 6), BOX.z + Math.sin(a) * sp * d * 0.5); s.rotation.set(d * 5, d * 7 + i, 0);
+  });
+  pose(shrine.keeper, { lean: tl > ts ? -0.35 : 0.1, la: tl > ts ? -2.6 : -0.4, ra: tl > ts ? -2.6 : -0.4 }); face(shrine.keeper, tl > ts ? 'shock' : 'normal');
+  const sh = tl > ts && tl < ts + 0.8 ? 0.12 * (1 - (tl - ts) / 0.8) : 0, up = eInOut(prog(tl, ts + 0.2, 2.5));
+  look(V(Math.sin(t * 70) * sh + 0.6, lerp(1.6, 1.2, up) + Math.cos(t * 63) * sh, lerp(3.0, 4.6, up)), V(0, lerp(1.2, 4.5, up), -1.0));
+  anchor('box', shrine.sealBox, [0, 0, 0]);
+});
+
+// ---------- 町 ----------
+const signTex = (lines) => canvasTex(512, 320, (c, w, h) => {
+  c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#c92a2a'; c.fillRect(0, 0, w, 70);
+  c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = "900 46px 'Noto Sans JP'"; c.fillText(lines[0], w / 2, 52);
+  c.fillStyle = '#212529'; c.font = "900 58px 'Noto Sans JP'"; c.fillText(lines[1], w / 2, 160); c.fillStyle = '#c92a2a'; c.font = "900 64px 'Noto Sans JP'"; c.fillText(lines[2], w / 2, 260);
+});
+const town = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(40, 0.1, 80, 0x5f646b), 0, -0.05, -25, g);
+  for (const x of [-3.4, 3.4]) at(box(2.4, 0.16, 80, 0xa5abb2), x, 0.03, -25, g);
+  for (let i = 0; i < 16; i++) at(box(0.15, 0.02, 1.2, 0xffffff, { shadow: false }), 0, 0.01, 4 - i * 3.2, g);
+  const winOn = canvasTex(64, 64, (c) => { c.fillStyle = '#495057'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#ffe8a3'; c.fillRect(10, 10, 18, 18); c.fillRect(36, 36, 18, 18); c.fillStyle = '#2b3036'; c.fillRect(36, 10, 18, 18); c.fillRect(10, 36, 18, 18); });
+  winOn.wrapS = winOn.wrapT = THREE.RepeatWrapping;
+  for (let i = 0; i < 10; i++) for (const s of [-1, 1]) {
+    const h = 5 + hash(i * 3 + s) * 10, tx = winOn.clone(); tx.needsUpdate = true; tx.repeat.set(3, Math.round(h / 1.2));
+    at(box(3.2, h, 3.2, 0, { m: new THREE.MeshLambertMaterial({ color: 0xdee2e6, map: tx }) }), s * 6.4, h / 2, -4 - i * 4, g);
+  }
+  // 手前の家（売家）
+  const forSale = canvasTex(256, 160, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c92a2a'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#c92a2a'; c.font = "900 70px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('売家', w / 2, 105); });
+  const houses = [];
+  for (let i = 0; i < 3; i++) {
+    const hz = 1.5 - i * 3.6, hx = 6.0, hg = new THREE.Group(); at(hg, hx, 0, hz, g);
+    at(box(3, 2.4, 3, [0xffe3e3, 0xfff3bf, 0xe7f5ff][i]), 0, 1.2, 0, hg); const r = at(box(3.4, 0.25, 3.4, 0x862e9c), 0, 2.7, 0, hg); r.rotation.x = 0.0;
+    const sg = new THREE.Group(); at(box(0.08, 1.2, 0.08, 0x555555), 0, 0.6, 0, sg); at(new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), basic(0xffffff, { map: forSale })), 0, 1.3, 0.05, sg); sg.rotation.y = -Math.PI / 2;
+    at(sg, -1.9, 0, 0.6, hg); houses.push(hg);
+  }
+  // 大きな看板
+  const bA = basic(0xffffff, { map: signTex(['鬼対策庁', '夜9時以降', '外出禁止']) }), bB = basic(0xffffff, { map: signTex(['鬼保険', '月額', '30,000円']) });
+  const bill = new THREE.Group(); at(box(3.2, 2.1, 0.15, 0x343a40), 0, 0, -0.1, bill); const bp = at(new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.9), bA), 0, 0, 0.0, bill);
+  at(box(0.15, 3, 0.15, 0x343a40), 0, -2.2, -0.1, bill); at(bill, -3.8, 3.6, -1.5, g); bill.rotation.y = 0.5;
+  // 街灯
+  const lamps = []; for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { at(box(0.1, 3.6, 0.1, 0x343a40), s * 2.4, 1.8, 2 - i * 5, g); lamps.push(at(box(0.4, 0.15, 0.4, 0, { m: basic(0xffec99), shadow: false }), s * 2.2, 3.6, 2 - i * 5, g)); }
+  const patrol = [0, 1].map(i => { const p = rp(i, { shirt: 0x1c2b4a, pants: 0x1c2b4a, style: 'cap', hair: 0x1c2b4a }); g.add(p); const l = at(box(0.18, 0.24, 0.18, 0, { m: basic(0xffe066), shadow: false }), 0, -0.62, 0.12); p.userData.arms[1].add(l); return p; });
+  const family = [rp(4), rp(1), rp(6, { kid: true })]; family.forEach((p, i) => { g.add(p); const b = box(0.5, 0.4, 0.4, 0xc8a27a); p.userData.arms[0].add(b); b.position.set(0.2, -0.6, 0.25); p.userData.box = b; });
+  const truck = new THREE.Group(); at(box(2, 1.8, 3.2, 0xffffff), 0, 1.2, -0.6, truck); at(box(1.9, 1.4, 1.2, 0x339af0), 0, 0.9, 1.6, truck); for (const a of [-0.9, 0.9]) for (const b2 of [-1.4, 1.4]) at(box(0.2, 0.6, 0.6, 0x222222), a, 0.3, b2, truck); at(truck, 2.2, 0, -3, g);
+  const you = person(YOU); g.add(you);
+  const runners = []; for (let i = 0; i < 12; i++) { const p = rp(i + 3, { kid: i % 4 === 3 }); g.add(p); runners.push(p); }
+  // 鬼（オリジナルデザイン：四つ目・二本角のブロックの巨人）
+  const oni = new THREE.Group(); at(oni, 0, 0, -26, g);
+  const skin = 0x6e1b2a;
+  for (const s of [-1, 1]) at(box(2.2, 7, 2.4, 0x2b1d2e), s * 1.6, 3.5, 0, oni);
+  at(box(6.2, 7, 3.6, skin), 0, 10.5, 0, oni);
+  for (const s of [-1, 1]) { const arm = new THREE.Group(); at(arm, s * 4.0, 13.2, 0, oni); at(box(1.8, 7.5, 1.9, skin), 0, -3.6, 0, arm); at(box(2.2, 1.6, 2.2, 0x2b1d2e), 0, -7.6, 0, arm); oni.userData['arm' + s] = arm; }
+  const ohead = new THREE.Group(); at(ohead, 0, 14, 0, oni); at(box(4.2, 3.8, 3.6, skin), 0, 1.9, 0, ohead);
+  const eyes = []; for (const [x, y] of [[-1.1, 2.5], [1.1, 2.5], [-0.7, 1.7], [0.7, 1.7]]) eyes.push(at(box(0.6, 0.36, 0.1, 0, { m: basic(0xffe066), shadow: false }), x, y, 1.82, ohead));
+  at(box(2.4, 0.5, 0.1, 0x111111), 0, 0.8, 1.82, ohead);
+  for (const s of [-1, 1]) { const h = at(box(0.7, 3.2, 0.7, 0xf1e3c8), s * 1.5, 4.8, 0, ohead); h.rotation.z = s * -0.35; }
+  const oaura = new THREE.Mesh(new THREE.SphereGeometry(11, 24, 16), new THREE.MeshBasicMaterial({ color: 0x9775fa, transparent: true, opacity: 0.12, depthWrite: false })); at(oaura, 0, 10, 0, oni);
+  return { g, houses, bill, bp, bA, bB, lamps, patrol, family, truck, you, runners, oni, ohead, eyes, oaura };
+})();
+const townReset = () => { town.g.visible = true; [town.truck, town.you, town.oni, ...town.patrol, ...town.family, ...town.runners].forEach(o => o.visible = false); town.houses.forEach(h => h.children[2].visible = false); };
+mk(0x0b1226, (tl, t) => {   // 3：外出禁止
+  townReset(); night(0.32, 0.38, 0.7); town.bp.material = town.bA;
+  town.patrol.forEach((p, i) => { p.visible = true; p.position.set(-1.0 + i * 0.9, 0, lerp(-9, -1.5, prog(tl, 0, 5.5))); p.rotation.y = 0; walk(p, tl, 6, 0.35); pose(p, { ra: -0.8, la: Math.sin(tl * 6) * 0.35, ll: Math.sin(tl * 6) * 0.35, rl: -Math.sin(tl * 6) * 0.35 }); face(p, 'angry'); });
+  town.you.visible = true; const r = prog(tl, 1.2, 2.6);
+  town.you.position.set(lerp(1.4, 3.6, r), 0, lerp(0.6, -2.6, r)); town.you.rotation.y = 2.5; walk(town.you, tl, 12, 0.8); face(town.you, 'shock');
+  town.you.visible = tl < 3.8;
+  const k = eInOut(tl / 6.5);
+  look(V(lerp(0.6, 0.2, k), lerp(2.0, 1.8, k), lerp(7.4, 6.4, k)), V(0, 1.6, -3));
+  anchor('you', town.you, [0, town.you.userData.top + 0.1, 0]); anchor('patrol', town.patrol[0], [0, town.patrol[0].userData.top, 0]);
+});
+mk(0x9fd8ff, (tl, t) => {   // 4：鬼保険
+  townReset(); town.bp.material = town.bB; town.houses.forEach(h => h.children[2].visible = true);
+  town.truck.visible = true;
+  town.family.forEach((p, i) => { p.visible = true; const w = prog(tl, 0.4 + i * 0.3, 4); p.position.set(lerp(4.4, 2.6, w) + i * 0.15, 0, lerp(1.2, -1.2, w) + i * 0.6); p.rotation.y = Math.PI - 0.6; walk(p, tl + i, 6, 0.3); pose(p, { la: -1.2, ra: -1.2, ll: Math.sin((tl + i) * 6) * 0.3, rl: -Math.sin((tl + i) * 6) * 0.3 }); face(p, 'cry'); });
+  town.you.visible = true; town.you.position.set(-1.4, 0, 2.2); town.you.rotation.y = 0.6; idle(town.you, t); face(town.you, 'cry'); pose(town.you, { head: 0.3 });
+  const k = eInOut(tl / 6.5);
+  look(V(lerp(-0.6, 0.0, k), lerp(2.4, 2.1, k), lerp(8.6, 7.8, k)), V(1.4, 1.8, -1.5));
+  anchor('you', town.you, [0, town.you.userData.top + 0.1, 0]); anchor('house', town.houses[0], [-1.9, 2.2, 0.6]);
+});
+const exam = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  room(10, 10, 3.3, 0xc49a6c, 0xd8e2d0, g);
+  at(box(4.2, 1.3, 0.08, 0x2b4a3a), 0, 2.2, -4.85, g);
+  const kanj = canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#2b4a3a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f8f9fa'; c.font = "900 72px 'Noto Sans JP'"; c.textAlign = 'center'; c.fillText('封印術', w / 2, 105); });
+  at(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), basic(0xffffff, { map: kanj })), 0, 2.2, -4.8, g);
+  const st = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const x = -2.4 + c * 2.4, z = -2.8 + r * 1.9;
+    at(box(1.1, 0.08, 0.7, 0xe9c99a), x, 0.76, z, g); at(box(0.06, 0.76, 0.06, 0x555555), x - 0.48, 0.38, z - 0.28, g); at(box(0.06, 0.76, 0.06, 0x555555), x + 0.48, 0.38, z - 0.28, g);
+    at(box(0.8, 0.01, 0.5, 0xffffff, { shadow: false }), x, 0.81, z + 0.05, g);
+    const isYou = r === 1 && c === 1, isMR = r === 0 && c === 2;
+    const p = isYou ? person({ ...YOU, shirt: 0x2f3a66, tie: 0xffc94a }) : rp(r * 3 + c, { shirt: [0x2f3a66, 0x343a40, 0x364fc7][c], tie: 0xc92a2a });
+    p.rotation.y = 0; at(p, x, -0.12, z - 0.62, g); p.userData.desk = V(x, 0, z - 0.62); p.userData.mr = isMR; p.userData.isYou = isYou; st.push(p);
+  }
+  const mr = st.find(p => p.userData.mr);
+  const aura = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), new THREE.MeshBasicMaterial({ color: 0xb197fc, transparent: true, opacity: 0.35, depthWrite: false }));
+  mr.userData.head.add(aura); aura.position.y = 0.25;
+  const pr = [rp(9, { shirt: 0x111111, pants: 0x111111, tie: 0x111111, glasses: true, style: 'short' }), rp(4, { shirt: 0x111111, pants: 0x111111, tie: 0x111111, glasses: true, style: 'bald' })];
+  pr.forEach((p, i) => at(p, 4.0, 0, -1.0 + i * 0.7, g));
+  return { g, st, mr, aura, pr };
+})();
+mk(0xd8e2d0, (tl, t) => {   // 5：封印術の授業
+  exam.g.visible = true; exam.pr.forEach(p => p.visible = false); exam.aura.visible = false;
+  exam.st.forEach((p, i) => {
+    const d = p.userData.desk; p.position.set(d.x, -0.12, d.z); p.rotation.y = 0;
+    const tries = tl > 0.8 && tl < 2.6;
+    pose(p, { ll: -1.45, rl: -1.45, la: tries ? -2.2 + Math.sin(t * 20 + i) * 0.1 : -1.0, ra: tries ? -2.2 + Math.cos(t * 20 + i) * 0.1 : -1.1, head: tl > 2.6 ? 0.45 : 0 });
+    face(p, tl > 2.6 ? 'cry' : tries ? 'angry' : 'normal');
+    if (!p.userData.ofuda) { const o = box(0.16, 0.26, 0.01, 0xfff3bf); p.userData.arms[1].add(o); o.position.set(0, -0.6, 0.12); p.userData.ofuda = o; }
+  });
+  const k = eInOut(tl / 6.5);
+  look(V(lerp(-1.2, 0.2, k), lerp(2.8, 2.6, k), lerp(5.2, 4.6, k)), V(0.6, 0.9, -1.8));
+  anchor('you', exam.st[4], [0, exam.st[4].userData.top + 0.05, 0]);
+});
+mk(0x1a0f24, (tl, t) => {   // 6：鬼が目を覚ます
+  townReset(); night(0.5, 0.3, 0.6); town.bp.material = town.bA; town.oni.visible = true;
+  const rise = eOut(prog(tl, 0.2, 1.4));
+  town.oni.position.y = lerp(-14, 0, rise); town.eyes.forEach((e, i) => e.material.color.setHSL(0.14, 1, 0.5 + 0.3 * Math.sin(t * 8 + i)));
+  town.ohead.rotation.y = Math.sin(t * 0.8) * 0.2; town.oni.userData['arm1'].rotation.x = -0.5 * eInOut(prog(tl, 3.8, 0.6)); town.oaura.scale.setScalar(1 + 0.05 * Math.sin(t * 4));
+  town.runners.forEach((p, i) => { p.visible = true; const z = -10 + ((tl * 3.2 + i * 1.4) % 14); p.position.set(-1.8 + (i % 5) * 0.9, 0, z); p.rotation.y = 0; walk(p, t + i, 13, 0.9); pose(p, { la: -2.6, ra: -2.4, ll: Math.sin((t + i) * 13) * 0.9, rl: -Math.sin((t + i) * 13) * 0.9 }); face(p, 'shock'); });
+  const sh = (tl > 1.4 && tl < 2.4 ? 0.1 * (1 - (tl - 1.4)) : 0) + (tl > 4.2 && tl < 5 ? 0.1 * (1 - (tl - 4.2) / 0.8) : 0);
+  const k = eInOut(tl / 7);
+  look(V(Math.sin(t * 60) * sh, lerp(1.0, 0.8, k) + Math.cos(t * 55) * sh, lerp(9, 8, k)), V(0, lerp(5, 9, k), -20));
+  anchor('oni', town.ohead, [0, 2, 0]);
+});
+
+// ---------- 広場（1万枚の札） ----------
+const plaza = (() => {
+  const g = new THREE.Group(); scene.add(g);
+  at(box(60, 0.1, 60, 0x495057), 0, -0.05, -10, g);
+  const crowd = [];
+  for (let i = 0; i < 48; i++) {
+    const col = i % 8, row = Math.floor(i / 8);
+    const p = rp(i, { kid: i % 7 === 3 }); at(p, -5.6 + col * 1.6 + (hash(i) - 0.5) * 0.5, 0, -2 - row * 1.4 + (hash(i + 4) - 0.5) * 0.4, g); p.rotation.y = Math.PI + (hash(i + 2) - 0.5) * 0.3;
+    const o = box(0.16, 0.26, 0.01, 0, { m: new THREE.MeshBasicMaterial({ color: 0xfff3bf }) }); p.userData.arms[1].add(o); o.position.set(0, -0.6, 0.12); p.userData.ofuda = o;
+    crowd.push(p);
+  }
+  const keeper = person(KEEPER); at(keeper, 1.0, 0, 2.2, g); keeper.rotation.y = -1.4;
+  const you = person(YOU); at(you, 0, 0, 2.0, g); you.rotation.y = Math.PI;
+  const yo = box(0.16, 0.26, 0.01, 0, { m: new THREE.MeshBasicMaterial({ color: 0xfff3bf }) }); you.userData.arms[1].add(yo); yo.position.set(0, -0.6, 0.12); yo.visible = false;
+  const buddy = rp(5, { shirt: 0x74c0fc }); at(buddy, -0.75, 0, 2.0, g); buddy.rotation.y = Math.PI;
+  const bo = box(0.16, 0.26, 0.01, 0, { m: new THREE.MeshBasicMaterial({ color: 0xfff3bf }) }); buddy.userData.arms[1].add(bo); bo.position.set(0, -0.6, 0.12);
+  // 遠くの鬼（シルエット）
+  const far = new THREE.Group(); at(far, 0, 0, -40, g);
+  at(box(7, 9, 4, 0x3b1a2a), 0, 13, 0, far); at(box(5, 4.4, 4, 0x3b1a2a), 0, 20, 0, far); for (const s of [-1, 1]) { const h = at(box(0.8, 3.6, 0.8, 0x3b1a2a), s * 1.8, 23.5, 0, far); h.rotation.z = s * -0.35; at(box(2.6, 12, 2.6, 0x3b1a2a), s * 2, 4.5, 0, far); }
+  const feyes = []; for (const [x, y] of [[-1.2, 21], [1.2, 21], [-0.8, 20.1], [0.8, 20.1]]) feyes.push(at(box(0.7, 0.4, 0.1, 0, { m: basic(0xffe066), shadow: false }), x, y, 2.05, far));
+  const beams = []; const bg = new THREE.CylinderGeometry(0.06, 0.06, 1, 6);
+  crowd.concat([you, buddy]).forEach((p, i) => { const b = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0, depthWrite: false })); g.add(b); b.userData.p = p; beams.push(b); });
+  const sparks = []; const sg = new THREE.SphereGeometry(0.08, 6, 4); for (let i = 0; i < 80; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0 })); g.add(m); sparks.push(m); }
+  return { g, crowd, keeper, you, yo, buddy, far, feyes, beams, sparks };
+})();
+const vt2 = new THREE.Vector3();
+function plazaCommon(t, glow){
+  plaza.g.visible = true;
+  plaza.crowd.forEach((p, i) => { idle(p, t, i); pose(p, { ra: -1.0 - 1.6 * glow, la: -0.2 }); face(p, glow > 0.5 ? 'smile' : 'normal'); p.userData.ofuda.material.color.setHSL(0.13, 1, 0.75 + 0.2 * glow); });
+  plaza.beams.forEach((b, i) => {
+    b.userData.p.userData.arms[1].getWorldPosition(vt2); const h = 30 * glow;
+    b.visible = glow > 0.02 && b.userData.p.visible; b.position.set(vt2.x, vt2.y + h / 2, vt2.z); b.scale.set(1, Math.max(0.01, h), 1); b.material.opacity = 0.35 * glow;
+  });
+}
+mk(0x14182b, (tl, t) => {   // 7：1人1枚
+  night(0.45, 0.45, 0.7); plazaCommon(t, 0);
+  plaza.sparks.forEach(m => m.material.opacity = 0); plaza.far.visible = true; plaza.far.scale.setScalar(1);
+  const give = prog(tl, 1.0, 0.6);
+  pose(plaza.keeper, { ra: -1.4 * give, lean: 0.15 }); face(plaza.keeper, 'smile');
+  plaza.yo.visible = tl > 1.6; plaza.you.rotation.y = lerp(Math.PI, Math.PI / 2 + 0.4, prog(tl, 0.6, 0.5));
+  pose(plaza.you, { ra: tl > 1.6 ? -0.9 : -0.6 * give, head: tl > 1.8 ? 0.35 : 0 }); face(plaza.you, tl > 1.8 ? 'cry' : 'shock');
+  idle(plaza.buddy, t); pose(plaza.buddy, { ra: -1.0 }); face(plaza.buddy, 'normal');
+  const k = eInOut(tl / 7.5);
+  look(V(lerp(2.4, 1.8, k), lerp(2.4, 2.2, k), lerp(8.4, 7.6, k)), V(0, 1.0, 0.6));
+  anchor('you', plaza.you, [0, plaza.you.userData.top + 0.1, 0]); anchor('keeper', plaza.keeper, [0, plaza.keeper.userData.top, 0]);
+});
+mk(0x14182b, (tl, t) => {   // 8：封印
+  const glow = eInOut(prog(tl, 1.0, 2.0)), seal = eInOut(prog(tl, 3.8, 2.2));
+  night(lerp(0.45, 1.0, glow), lerp(0.45, 0.9, glow), lerp(0.7, 0.6, glow)); plazaCommon(t, glow);
+  plaza.yo.visible = true; plaza.you.rotation.y = Math.PI;
+  const hold = eOut(prog(tl, 2.0, 0.5));
+  pose(plaza.you, { ra: -1.0 - 1.6 * glow, la: -0.5 * hold, laz: 0.5 * hold }); face(plaza.you, tl > 2.4 ? (tl > 5 ? 'smile' : 'angry') : 'cry');
+  pose(plaza.buddy, { ra: -1.0 - 1.6 * glow, la: -0.5 * hold, laz: -0.5 * hold }); face(plaza.buddy, 'smile'); plaza.buddy.rotation.y = Math.PI - 0.25 * hold;
+  pose(plaza.keeper, { ra: -2.6 * glow }); face(plaza.keeper, 'smile');
+  plaza.far.scale.setScalar(Math.max(0.001, 1 - seal)); plaza.far.visible = seal < 0.99;
+  plaza.sparks.forEach((m, i) => { const u = ((tl * 0.5 + hash(i) * 3) % 3) / 3; m.position.set(-6 + hash(i + 1) * 12, 1 + u * 14, -3 - hash(i + 2) * 8); m.material.opacity = glow * Math.sin(u * Math.PI); });
+  const k = eInOut(tl / 8);
+  look(V(lerp(0, 0, k), lerp(1.3, 1.6, k), lerp(4.2, 6.4, k)), V(0, lerp(2.0, 4.0, k), -6));
+  anchor('you', plaza.you, [0, plaza.you.userData.top + 0.1, 0]); anchor('buddy', plaza.buddy, [0, plaza.buddy.userData.top + 0.05, 0]);
+  anchor('far', plaza.far, [0, 18, 0]);
+});
+mk(0xffc9a0, (tl, t) => {   // 9：夜明け
+  shrineReset(); hemi.color.setRGB(1.15, 0.95, 0.85);
+  shrine.core.material.color.set(0xffe066); shrine.core.material.opacity = 0.25 + 0.1 * Math.sin(t * 2);
+  shrine.lamps.forEach(l => l.material.color.set(0xfff3bf));
+  shrine.people.forEach((p, i) => { p.visible = true; idle(p, t, i); face(p, 'smile'); });
+  shrine.people.forEach((p, i) => { p.rotation.y = (hash(i) - 0.5) * 0.6; p.position.z = 1.6 + (i % 2) * 0.5; });
+  shrine.you.position.set(-0.6, 0, 2.6); shrine.you.rotation.y = 0.15; idle(shrine.you, t); face(shrine.you, 'smile');
+  shrine.keeper.position.set(0.6, 0, 2.6); shrine.keeper.rotation.y = -0.15; pose(shrine.keeper, { lean: tl > 1.5 && tl < 3.5 ? 0.45 * Math.sin(prog(tl, 1.5, 2) * Math.PI) : 0 }); face(shrine.keeper, 'smile');
+  const k = eInOut(tl / 10);
+  look(V(0, lerp(1.7, 2.3, k), lerp(6.0, 8.6, k)), V(0, lerp(1.3, 1.6, k), 0));
+  anchor('you', shrine.you, [0, shrine.you.userData.top + 0.1, 0]); anchor('keeper', shrine.keeper, [0, shrine.keeper.userData.top, 0]);
+});
+const GROUPS = [shrine.g, town.g, exam.g, plaza.g];
+
+// ============================================================
+//  2D（HUD・文字・演出）
+// ============================================================
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+const F = (w, s) => `${w} ${s}px 'Noto Sans JP', 'Noto Color Emoji', sans-serif`;
+const fmt = n => Math.round(n).toLocaleString('en-US');
+// 「a|b|c」の b を強調色で描く（揃えは left / center）
+function rich(str, x, y, size, align = 'left', col = '#fff', hi = ACC, stroke = 0){
+  const parts = str.split('|'); X.font = F(900, size); X.textBaseline = 'alphabetic';
+  const ws = parts.map(p => X.measureText(p).width), tw = ws.reduce((a, b) => a + b, 0);
+  let cx = align === 'center' ? x - tw / 2 : x;
+  parts.forEach((p, i) => {
+    if (stroke) { X.lineWidth = stroke; X.strokeStyle = 'rgba(0,0,0,.85)'; X.lineJoin = 'round'; X.strokeText(p, cx, y); }
+    X.fillStyle = i % 2 ? hi : col; X.fillText(p, cx, y); cx += ws[i];
+  });
+  return tw;
+}
+function txt(s, x, y, size, col = '#fff', align = 'left', w = 900, stroke = 0){
+  X.font = F(w, size); X.textAlign = align;
+  if (stroke) { X.lineWidth = stroke; X.strokeStyle = 'rgba(0,0,0,.85)'; X.lineJoin = 'round'; X.strokeText(s, x, y); }
+  X.fillStyle = col; X.fillText(s, x, y); X.textAlign = 'left';
+}
+function corners(a){
+  X.strokeStyle = `rgba(255,255,255,${0.9 * a})`; X.lineWidth = 6; const L = 70, x0 = 70, y0 = 270, x1 = 1010, y1 = 1660;
+  [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, sx, sy]) => { X.beginPath(); X.moveTo(x + sx * L, y); X.lineTo(x, y); X.lineTo(x, y + sy * L); X.stroke(); });
+}
+function grads(){
+  let g = X.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, 'rgba(8,10,20,.78)'); g.addColorStop(1, 'rgba(8,10,20,0)'); X.fillStyle = g; X.fillRect(0, 0, W, 640);
+  g = X.createLinearGradient(0, 1180, 0, 1920); g.addColorStop(0, 'rgba(8,10,20,0)'); g.addColorStop(0.55, 'rgba(8,10,20,.72)'); g.addColorStop(1, 'rgba(8,10,20,.9)'); X.fillStyle = g; X.fillRect(0, 1180, W, 740);
+}
+function tag(name, label = 'あなた', a = 1){
+  const p = ANCH[name]; if (!p || !p[2]) return;
+  X.save(); X.globalAlpha = a; const [x, y] = p; X.font = F(900, 38); const w = X.measureText(label).width + 36;
+  X.fillStyle = ACC; X.beginPath(); X.roundRect(x - w / 2, y - 96, w, 60, 14); X.fill();
+  X.beginPath(); X.moveTo(x - 16, y - 37); X.lineTo(x + 16, y - 37); X.lineTo(x, y - 14); X.fill();
+  txt(label, x, y - 52, 38, '#1b1b1b', 'center'); X.restore();
+}
+function mark(s, x, y, size, col, rot = 0, sc = 1){
+  if (sc <= 0) return; X.save(); X.translate(x, y); X.rotate(rot); X.scale(sc, sc);
+  txt(s, 0, size * 0.35, size, col, 'center', 900, size * 0.22); X.restore();
+}
+function hud(i, tl, t){
+  const b = BEATS[i], prev = BEATS[i - 1];
+  // 左上：タイトル・項目・巨大な数字
+  rich(SHORT, 64, 132, 34, 'left', 'rgba(255,255,255,.92)');
+  txt(b.label, 64, 196, 38, 'rgba(255,255,255,.85)');
+  const from = prev && prev.label === b.label ? prev.num : 0, roll = eOut(prog(tl, 0.1, i === 9 ? 1.6 : 0.6));
+  const n = lerp(from, b.num, roll), pop = 1 + 0.12 * (1 - eOut(prog(tl, 0.1 + (i === 9 ? 1.6 : 0.6), 0.25))) * (from !== b.num ? 1 : 0);
+  X.save(); X.translate(64, 352); X.scale(pop, pop); X.font = F(900, 168); X.fillStyle = '#fff'; X.fillText(fmt(n), 0, 0);
+  const nw = X.measureText(fmt(n)).width; X.font = F(900, 66); X.fillText(b.unit, nw + 10, 0); X.restore();
+  // 右上：REC と赤いバッジ
+  const rec = Math.floor(t); if (Math.floor(t * 1.6) % 2 === 0) { X.fillStyle = RED; X.beginPath(); X.arc(842, 120, 11, 0, 7); X.fill(); }
+  txt(`REC ${String(Math.floor(rec / 60)).padStart(2, '0')}:${String(rec % 60).padStart(2, '0')}`, 1016, 132, 34, '#fff', 'right');
+  const bs = eBack(prog(tl, 0.25, 0.3)); if (bs > 0) {
+    X.save(); X.font = F(900, 34); const bw = X.measureText('▲ ' + b.badge).width + 40; X.translate(1016 - bw / 2, 190); X.scale(bs, bs);
+    X.fillStyle = RED; X.beginPath(); X.roundRect(-bw / 2, -30, bw, 60, 10); X.fill(); txt('▲ ' + b.badge, 0, 12, 34, '#fff', 'center'); X.restore();
+  }
+  // 下：見出し＋説明
+  const hi = eOut(prog(tl, 0.15, 0.35));
+  X.save(); X.globalAlpha = hi; X.translate(lerp(-60, 0, hi), 0);
+  X.fillStyle = ACC; X.fillRect(64, 1478, 12, 150);
+  rich(b.head, 104, 1548, 74, 'left', '#fff', ACC, 0);
+  txt(b.sub, 106, 1612, 37, 'rgba(255,255,255,.9)', 'left', 700);
+  X.restore();
+}
+function bubble(name, s, a, dy = 0){
+  const p = ANCH[name]; if (!p || a <= 0) return;
+  X.save(); X.globalAlpha = a; X.font = F(900, 46); const w = X.measureText(s).width + 64, x = clamp(p[0], w / 2 + 30, W - w / 2 - 30), y = clamp(p[1] - 150 + dy, 560, 1240);
+  X.fillStyle = 'rgba(255,255,255,.96)'; X.beginPath(); X.roundRect(x - w / 2, y - 50, w, 100, 50); X.fill();
+  const tx = clamp(p[0], x - w / 2 + 40, x + w / 2 - 40); X.beginPath(); X.moveTo(tx - 16, y + 46); X.lineTo(tx + 16, y + 46); X.lineTo(tx, y + 80); X.fill();
+  txt(s, x, y + 16, 46, '#343a40', 'center'); X.restore();
+}
+function fx2d(i, tl, t){
+  if (i === 1) {
+    if (tl > 0.6 && tl < 2.4) bubble('keeper', 'この封印を、あなたの体に…', eOut(prog(tl, 0.6, 0.3)));
+    if (tl > 2.4 && tl < 4.6) bubble('you', '…ごめんなさい。無理です', eOut(prog(tl, 2.4, 0.3)));
+  }
+  if (i === 2) {
+    if (tl < 1.6) mark('ゴゴゴ…', 540, 760, 90, '#d0bfff', -0.06, eOut(prog(tl, 0.2, 0.3)));
+    if (tl > 1.6) { X.fillStyle = `rgba(190,160,255,${0.8 * (1 - prog(tl, 1.6, 0.4))})`; X.fillRect(0, 0, W, H); mark('バキッ!!', 540, 1240, 130, '#d0bfff', 0.06, eBack(prog(tl, 1.6, 0.25))); }
+    if (tl > 3.0) mark('かけら 20個', 540, 760, 92, '#fff', -0.05, eBack(prog(tl, 3.0, 0.3)));
+  }
+  if (i === 3) {
+    const [x, y] = ANCH.patrol; if (tl > 2.4) bubble('patrol', '9時です。家に入ってください', eOut(prog(tl, 2.4, 0.3)), -40);
+    if (tl > 0.6) mark('21:00', 820, 640, 100, '#ffe066', 0.05, eBack(prog(tl, 0.6, 0.3)));
+  }
+  if (i === 4) {
+    if (tl > 1.8) mark('家の値段 1/10', 560, 1250, 90, RED, -0.05, eBack(prog(tl, 1.8, 0.3)));
+    if (tl > 3.4) bubble('you', 'あの日、ぼくが断ったから…', eOut(prog(tl, 3.4, 0.3)));
+  }
+  if (i === 5) {
+    if (tl > 0.8 && tl < 2.6) mark('封印!!', 540, 760, 110, '#fff', 0.04, eBack(prog(tl, 0.8, 0.25)) * (0.9 + 0.1 * Math.sin(t * 20)));
+    if (tl > 2.6) mark('適合者 0人', 540, 1250, 110, RED, -0.05, eBack(prog(tl, 2.6, 0.25)));
+  }
+  if (i === 6) {
+    if (tl > 1.4) mark('ズシン…', 300, 820, 96, '#fff', -0.08, eBack(prog(tl, 1.4, 0.3)));
+    if (tl > 4.2) mark('ドォン!!', 760, 1250, 120, '#ff922b', 0.08, eBack(prog(tl, 4.2, 0.25)));
+  }
+  if (i === 7) {
+    if (tl > 0.6 && tl < 3.6) bubble('keeper', 'ひとりで背負わなくていい', eOut(prog(tl, 0.6, 0.3)));
+    if (tl > 3.8) bubble('you', 'でも、ぼくのせいで…', eOut(prog(tl, 3.8, 0.3)));
+  }
+  if (i === 8) {
+    if (tl > 2.0 && tl < 4.6) bubble('buddy', '大丈夫。いっしょに持とう', eOut(prog(tl, 2.0, 0.3)));
+    if (tl > 1.0) for (let k = 0; k < 10; k++) { const u = ((tl * 0.4 + k / 10) % 1); X.save(); X.globalAlpha = Math.sin(u * Math.PI) * 0.8; txt('✦', 120 + k * 92, 1300 - u * 900, 40, '#ffe066', 'center'); X.restore(); }
+    if (tl > 4.4) mark('封印!!', 540, 760, 150, ACC, -0.05, eBack(prog(tl, 4.4, 0.3)));
+    if (tl > 6.0) bubble('you', 'ありがとう', eOut(prog(tl, 6.0, 0.3)));
+  }
+  if (i === 9) {
+    if (tl > 1.5 && tl < 6.6) bubble('keeper', 'あの日の答えを、責めたりしないよ', eOut(prog(tl, 1.5, 0.4)) * (1 - prog(tl, 6.2, 0.4)));
+    if (tl > 7.4) { const s = eBack(prog(tl, 7.4, 0.3)); X.save(); X.translate(540, 1150); X.scale(s, s); X.font = F(900, 46); const w = X.measureText(CTA).width + 70; X.fillStyle = 'rgba(255,255,255,.96)'; X.beginPath(); X.roundRect(-w / 2, -52, w, 104, 52); X.fill(); txt(CTA, 0, 16, 46, '#1b1b1b', 'center'); X.restore(); }
+  }
+}
+function opener(t){
+  corners(1);
+  X.textAlign = 'left';
+  rich(TITLE[0], 540, 560, 80, 'center', '#fff', ACC, 18); rich(TITLE[1], 540, 670, 80, 'center', '#fff', ACC, 18);
+  txt(SETUP, 540, 760, 34, 'rgba(255,255,255,.95)', 'center', 700, 8);
+  const left = Math.max(0, 3 - t), s = Math.floor(left), cs = Math.floor((left - s) * 100);
+  txt(CD.label, 120, 1300, 40, 'rgba(255,255,255,.9)', 'left', 900, 8);
+  txt(`0:0${s}.${String(cs).padStart(2, '0')}`, 112, 1470, 176, '#fff', 'left', 900, 14);
+  txt(CD.fact, 122, 1545, 34, 'rgba(255,255,255,.9)', 'left', 700, 7);
+  tag('you', 'あなた', eOut(prog(t, 0.6, 0.3)));
+}
+
+// ============================================================
+//  1フレーム描画
+// ============================================================
+function sceneAt(t){ for (let i = S.length - 2; i >= 0; i--) if (t >= S[i]) return i; return 0; }
+window.renderAt = (t) => {
+  t = clamp(t, 0, DURATION - 1e-4);
+  const i = sceneAt(t), tl = t - S[i];
+  GROUPS.forEach(g => g.visible = false);
+  hemi.color.setRGB(1, 1, 1); hemi.intensity = 1.7; sun.intensity = 2.4;
+  SCN[i].update(tl, t, i); scene.background = SCN[i].bg;
+  renderer.render(scene, camera);
+  // 場面の頭は少しズームから戻す（パンチイン）
+  const z = i ? 1 + 0.07 * (1 - eOut(prog(tl, 0, 0.35))) : 1;
+  X.setTransform(1, 0, 0, 1, 0, 0); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  X.drawImage(glc, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z);
+  grads();
+  if (i === 0) opener(t);
+  else {
+    fx2d(i, tl, t);
+    if (ANCH.you) tag('you', 'あなた', eOut(prog(tl, 0.4, 0.3)));
+    hud(i, tl, t);
+    if (tl < 0.16) { X.fillStyle = `rgba(255,255,255,${0.85 * (1 - tl / 0.16)})`; X.fillRect(0, 0, W, H); }
+  }
+  delete ANCH.you;
+};
+
+// フォント（使う文字だけ読み込む）
+const ALL = [TITLE.join(''), SETUP, CD.label, CD.fact, SHORT, CTA, ...BEATS.filter(Boolean).flatMap(b => [b.label, b.unit, b.badge, b.head, b.sub]),
+  'REC0123456789:.,▲/あなたこの封印を、あなたの体に…ごめんなさい。無理ですゴゴゴバキッ!!かけら20個9時です。家に入ってください21:00家の値段1/10あの日、ぼくが断ったから封印適合者0人ズシンドォンひとりで背負わなくていいでも、ぼくのせいで大丈夫。いっしょに持とうありがとうあの日の答えを、責めたりしないよ鬼対策庁夜9時以降外出禁止鬼保険月額30,000円売家封印術'].join('');
+window.fontsReady = Promise.all([700, 900].map(w => document.fonts.load(`${w} 40px 'Noto Sans JP'`, ALL)).concat([document.fonts.load("40px 'Noto Color Emoji'", '✦')]))
+  .then(() => { window.ready3d = true; window.renderAt(0); });
+
+// プレビュー再生
+if (!window.EXPORT) {
+  let playing = false, t0 = 0, base = 0; const seek = document.getElementById('seek'), tm = document.getElementById('tm');
+  document.getElementById('play').onclick = () => { playing = !playing; t0 = performance.now(); base = seek.value / 1000 * DURATION; };
+  seek.oninput = () => { base = seek.value / 1000 * DURATION; window.renderAt(base); tm.textContent = base.toFixed(1); };
+  const loop = () => { if (playing) { const t = base + (performance.now() - t0) / 1000; if (t > DURATION) { playing = false; } else { window.renderAt(t); seek.value = t / DURATION * 1000; tm.textContent = t.toFixed(1); } } requestAnimationFrame(loop); };
+  loop();
+}
+</script>
+</body>
+</html>
